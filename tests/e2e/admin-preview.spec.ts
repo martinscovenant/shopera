@@ -38,3 +38,16 @@ test("stockkeeping admin exposes location setup and inventory workflows", async 
     await expect(page.getByText(/Create a stock location and at least one product variant/)).toBeVisible();
   }
 });
+
+test("markets and pricing admin exposes the market allowlist and price management", async ({ page }) => {
+  await page.goto("/admin/pricing");
+
+  await expect(page.getByRole("heading", { name: "Markets & pricing", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Markets", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Market name")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Enable a currency", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create a price list", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Set a product price", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Price entries", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Price changes", exact: true })).toBeVisible();
+});
