@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
+import { StorefrontImage } from "@/components/storefront-image";
 import { StorefrontProductVariants } from "@/components/storefront-product-variants";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
@@ -38,28 +38,26 @@ export default async function ProductPage({ params }: Props) {
         </div>
         <div className="storefront-product-detail">
           <section className="storefront-product-gallery" aria-label="Product images">
-            {primaryImage ? (
-              <div className="storefront-product-main-image">
-                <Image
-                  src={primaryImage.url}
-                  alt={primaryImage.altText ?? product.name}
-                  width={1000}
-                  height={1250}
-                  unoptimized
-                  priority
-                  sizes="(max-width: 800px) 100vw, 58vw"
-                />
-              </div>
-            ) : (
-              <div className="storefront-product-main-image storefront-product-placeholder">
-                <span>SHOPERA</span>
-              </div>
-            )}
+            <div className="storefront-product-main-image">
+              <StorefrontImage
+                src={primaryImage.url}
+                alt={primaryImage.altText ?? product.name}
+                width={1000}
+                height={1250}
+                priority
+                sizes="(max-width: 800px) 100vw, 58vw"
+              />
+            </div>
             {product.media.length > 1 ? (
               <div className="storefront-product-thumbnails">
-                {product.media.filter((item) => item.id !== primaryImage?.id).map((item) => (
+                {product.media.filter((item) => item.id !== primaryImage.id).map((item) => (
                   <div className="storefront-product-thumbnail" key={item.id}>
-                    <Image src={item.url} alt={item.altText ?? product.name} width={360} height={450} unoptimized />
+                    <StorefrontImage
+                      src={item.url}
+                      alt={item.altText ?? product.name}
+                      width={360}
+                      height={450}
+                    />
                   </div>
                 ))}
               </div>

@@ -34,9 +34,9 @@ export interface StorefrontProductCard {
   categoryName: string;
   categorySlug: string;
   brandName: string | null;
-  imageUrl: string | null;
-  imageAlt: string | null;
-  priceLabel: string | null;
+  imageUrl: string;
+  imageAlt: string;
+  priceLabel: string;
   compareAtLabel: string | null;
 }
 
@@ -58,6 +58,45 @@ export interface StorefrontProductDetail {
   brandName: string | null;
   media: Array<{ id: string; url: string; altText: string | null; isPrimary: boolean }>;
   variants: StorefrontProductVariant[];
+}
+
+/**
+ * A customer-facing product is publishable only when the selected market has
+ * an active default price for at least one active variant and the product has
+ * at least one image. Incomplete admin/test records stay out of the storefront.
+ */
+async function listMarketReadyProductRefs(market: StorefrontMarketSelection | null) {
+  if (!market) return [];
+
+  return db.selectDistinct({
+    productId: products.id,
+    categoryId: products.categoryId,
+  })
+    .from(products)
+    .innerJoin(categories, eq(products.categoryId, categories.id))
+    .innerJoin(productVariants, eq(productVariants.productId, products.id))
+    .innerJoin(productMedia, eq(productMedia.productId, products.id))
+    .innerJoin(marketPriceEntries, eq(marketPriceEntries.variantId, productVariants.id))
+    .innerJoin(marketPriceLists, eq(marketPriceLists.id, marketPriceEntries.priceListId))
+    .innerJoin(markets, eq(markets.id, marketPriceLists.marketId))
+    .innerJoin(currencies, eq(currencies.code, marketPriceLists.currencyCode))
+    .innerJoin(marketCurrencies, and(
+      eq(marketCurrencies.marketId, marketPriceLists.marketId),
+      eq(marketCurrencies.currencyCode, marketPriceLists.currencyCode),
+    ))
+    .where(and(
+      eq(products.status, "active"),
+      eq(categories.isActive, true),
+      eq(productVariants.isActive, true),
+      eq(markets.isActive, true),
+      eq(markets.id, market.id),
+      eq(marketPriceLists.marketId, market.id),
+      eq(marketPriceLists.currencyCode, market.currencyCode),
+      eq(marketPriceLists.isDefault, true),
+      eq(marketPriceLists.isActive, true),
+      eq(currencies.isActive, true),
+      eq(marketCurrencies.isEnabled, true),
+    ));
 }
 
 async function getVariantPriceRows(
@@ -104,7 +143,13 @@ function productMediaOrder<T extends { isPrimary: boolean; sortOrder?: number }>
   });
 }
 
-export async function listStorefrontCategories(): Promise<StorefrontCategory[]> {
+export async function listStorefrontCategories(
+  market: StorefrontMarketSelection | null,
+): Promise<StorefrontCategory[]> {
+  const publishedRefs = await listMarketReadyProductRefs(market);
+  const categoryIds = [...new Set(publishedRefs.map((row) => row.categoryId))];
+  if (categoryIds.length === 0) return [];
+
   return db.select({
     id: categories.id,
     name: categories.name,
@@ -112,22 +157,16 @@ export async function listStorefrontCategories(): Promise<StorefrontCategory[]> 
     description: categories.description,
   })
     .from(categories)
-    .where(eq(categories.isActive, true))
+    .where(and(eq(categories.isActive, true), inArray(categories.id, categoryIds)))
     .orderBy(asc(categories.sortOrder), asc(categories.name));
 }
 
-export async function getStorefrontCategoryBySlug(slug: string): Promise<StorefrontCategory | null> {
-  const [category] = await db.select({
-    id: categories.id,
-    name: categories.name,
-    slug: categories.slug,
-    description: categories.description,
-  })
-    .from(categories)
-    .where(and(eq(categories.slug, slug), eq(categories.isActive, true)))
-    .limit(1);
-
-  return category ?? null;
+export async function getStorefrontCategoryBySlug(
+  slug: string,
+  market: StorefrontMarketSelection | null,
+): Promise<StorefrontCategory | null> {
+  const categoriesInStorefront = await listStorefrontCategories(market);
+  return categoriesInStorefront.find((category) => category.slug === slug) ?? null;
 }
 
 export async function listStorefrontProducts(input: {
@@ -136,7 +175,12 @@ export async function listStorefrontProducts(input: {
   searchTerm?: string;
   limit?: number;
 }): Promise<StorefrontProductCard[]> {
+  const publishedRefs = await listMarketReadyProductRefs(input.market);
+  const productIds = [...new Set(publishedRefs.map((row) => row.productId))];
+  if (productIds.length === 0) return [];
+
   const conditions = [
+    inArray(products.id, productIds),
     eq(products.status, "active"),
     eq(categories.isActive, true),
   ];
@@ -165,7 +209,7 @@ export async function listStorefrontProducts(input: {
 
   if (productRows.length === 0) return [];
 
-  const productIds = productRows.map((product) => product.id);
+  const selectedProductIds = productRows.map((product) => product.id);
   const [variantRows, mediaRows, priceRows] = await Promise.all([
     db.select({
       id: productVariants.id,
@@ -175,7 +219,10 @@ export async function listStorefrontProducts(input: {
       isActive: productVariants.isActive,
     })
       .from(productVariants)
-      .where(and(inArray(productVariants.productId, productIds), eq(productVariants.isActive, true))),
+      .where(and(
+        inArray(productVariants.productId, selectedProductIds),
+        eq(productVariants.isActive, true),
+      )),
     db.select({
       id: productMedia.id,
       productId: productMedia.productId,
@@ -185,9 +232,9 @@ export async function listStorefrontProducts(input: {
       sortOrder: productMedia.sortOrder,
     })
       .from(productMedia)
-      .where(inArray(productMedia.productId, productIds))
+      .where(inArray(productMedia.productId, selectedProductIds))
       .orderBy(desc(productMedia.isPrimary), asc(productMedia.sortOrder)),
-    getVariantPriceRows(productIds, input.market),
+    getVariantPriceRows(selectedProductIds, input.market),
   ]);
 
   const variantsByProduct = new Map<string, typeof variantRows>();
@@ -209,7 +256,7 @@ export async function listStorefrontProducts(input: {
     pricesByProduct.set(price.productId, group);
   }
 
-  return productRows.map((product) => {
+  return productRows.flatMap((product) => {
     const firstMedia = productMediaOrder(mediaByProduct.get(product.id) ?? [])[0];
     const priceSummary = input.market
       ? summarizeStorefrontPrices(
@@ -219,13 +266,20 @@ export async function listStorefrontProducts(input: {
       )
       : null;
 
-    return {
+    // Never publish a card without real catalogue media and a price in the
+    // customer's selected market.
+    if (!isStorefrontProductReady({
+      hasProductMedia: Boolean(firstMedia),
+      hasMarketPrice: Boolean(priceSummary),
+    })) return [];
+
+    return [{
       ...product,
-      imageUrl: firstMedia?.url ?? null,
-      imageAlt: firstMedia?.altText ?? product.name,
-      priceLabel: priceSummary?.label ?? null,
-      compareAtLabel: priceSummary?.compareAtLabel ?? null,
-    };
+      imageUrl: firstMedia.url,
+      imageAlt: firstMedia.altText ?? product.name,
+      priceLabel: priceSummary.label,
+      compareAtLabel: priceSummary.compareAtLabel,
+    }];
   });
 }
 
@@ -233,6 +287,8 @@ export async function getStorefrontProductBySlug(
   slug: string,
   market: StorefrontMarketSelection | null,
 ): Promise<StorefrontProductDetail | null> {
+  if (!market) return null;
+
   const [product] = await db.select({
     id: products.id,
     name: products.name,
@@ -257,6 +313,9 @@ export async function getStorefrontProductBySlug(
 
   if (!product) return null;
 
+  const publishedRefs = await listMarketReadyProductRefs(market);
+  if (!publishedRefs.some((row) => row.productId === product.id)) return null;
+
   const [variantRows, mediaRows, priceRows] = await Promise.all([
     db.select({
       id: productVariants.id,
@@ -265,7 +324,10 @@ export async function getStorefrontProductBySlug(
       optionValues: productVariants.optionValues,
     })
       .from(productVariants)
-      .where(and(eq(productVariants.productId, product.id), eq(productVariants.isActive, true)))
+      .where(and(
+        eq(productVariants.productId, product.id),
+        eq(productVariants.isActive, true),
+      ))
       .orderBy(asc(productVariants.sku)),
     db.select({
       id: productMedia.id,

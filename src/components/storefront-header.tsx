@@ -4,11 +4,9 @@ import { StorefrontMarketSelector } from "@/components/storefront-market-selecto
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }) {
-  const [{ options, selected }, categories] = await Promise.all([
-    getStorefrontMarketState(),
-    import("@/modules/catalogue/services/storefront")
-      .then(({ listStorefrontCategories }) => listStorefrontCategories(selected)),
-  ]);
+  const { options, selected } = await getStorefrontMarketState();
+  const { listStorefrontCategories } = await import("@/modules/catalogue/services/storefront");
+  const categories = await listStorefrontCategories(selected);
   const navigation = [
     { label: "Shop all", href: "/shop" },
     { label: "New in", href: "/shop?sort=new" },
