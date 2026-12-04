@@ -14,8 +14,16 @@ function targetsLocalShoperaDatabase(): boolean {
   }
 }
 
-const runMarketIntegration = process.env.SHOPERA_RUN_MARKET_INTEGRATION === "1"
-  && targetsLocalShoperaDatabase();
+const integrationRequested = process.env.SHOPERA_RUN_MARKET_INTEGRATION === "1";
+const localDatabaseTarget = targetsLocalShoperaDatabase();
+
+if (integrationRequested && !localDatabaseTarget) {
+  throw new Error(
+    "Blocked market integration test: DATABASE_URL must target local shopera_dev. No database writes were attempted.",
+  );
+}
+
+const runMarketIntegration = integrationRequested && localDatabaseTarget;
 
 function availableCountryCode(usedCodes: Set<string>): string {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -114,31 +122,35 @@ describe.skipIf(!runMarketIntegration)("market country assignment integration", 
       expect(assignments).toHaveLength(1);
       expect(assignments[0].code).toBe(successes[0].value.code);
     } finally {
-      await pool.query(
-        "DELETE FROM public.markets WHERE code = ANY($1::varchar[])",
-        [marketCodes],
-      );
-      await pool.query(
-        `DELETE FROM public.countries c
-         WHERE c.iso2 = $1
-           AND NOT EXISTS (
-             SELECT 1 FROM public.market_countries mc WHERE mc.country_id = c.id
-           )`,
-        [countryIso2],
-      );
-      await pool.query(
-        `DELETE FROM public.currencies AS cur
-         WHERE cur.code = $1
-           AND NOT EXISTS (
-             SELECT 1 FROM public.markets market
-             WHERE market.default_currency_code = cur.code
-           )
-           AND NOT EXISTS (
-             SELECT 1 FROM public.market_currencies market_currency
-             WHERE market_currency.currency_code = cur.code
-           )`,
-        [currencyCode],
-      );
+      try {
+        await pool.query(
+          "DELETE FROM public.markets WHERE code = ANY($1::varchar[])",
+          [marketCodes],
+        );
+        await pool.query(
+          `DELETE FROM public.countries c
+           WHERE c.iso2 = $1
+             AND NOT EXISTS (
+               SELECT 1 FROM public.market_countries mc WHERE mc.country_id = c.id
+             )`,
+          [countryIso2],
+        );
+        await pool.query(
+          `DELETE FROM public.currencies AS cur
+           WHERE cur.code = $1
+             AND NOT EXISTS (
+               SELECT 1 FROM public.markets market
+               WHERE market.default_currency_code = cur.code
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM public.market_currencies market_currency
+               WHERE market_currency.currency_code = cur.code
+             )`,
+          [currencyCode],
+        );
+      } finally {
+        await pool.end();
+      }
     }
   });
 });
