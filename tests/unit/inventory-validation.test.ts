@@ -42,6 +42,17 @@ describe("stock movement validation", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rejects a sale that releases more reservations than it sells", () => {
+    const result = stockMovementInputSchema.safeParse({
+      ...ids,
+      movementType: "sale",
+      onHandDelta: -3,
+      reservedDelta: -4,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects a zero-quantity movement", () => {
     const result = stockMovementInputSchema.safeParse({
       ...ids,
