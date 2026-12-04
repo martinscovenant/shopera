@@ -1,11 +1,4 @@
 import { and, eq } from "drizzle-orm";
-import { db } from "../../../src/shared/database/client";
-import {
-  brands,
-  categories,
-  productVariants,
-  products,
-} from "../../../src/shared/database/schema";
 
 export interface QaCatalogueFixture {
   categoryName: string;
@@ -14,6 +7,11 @@ export interface QaCatalogueFixture {
 }
 
 export async function retireQaCatalogueFixture(fixture: QaCatalogueFixture) {
+  const [{ db }, { brands, categories, productVariants, products }] = await Promise.all([
+    import("../../../src/shared/database/client"),
+    import("../../../src/shared/database/schema"),
+  ]);
+
   await db.transaction(async (transaction) => {
     const [product] = await transaction.select({ id: products.id })
       .from(products)

@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { Pool } from "pg";
+
+dotenv.config({ path: ".env.local" });
+dotenv.config();
 
 function isLocalShoperaDatabase(rawUrl) {
   if (!rawUrl) return false;
