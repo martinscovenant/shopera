@@ -50,6 +50,7 @@ Verification:
 - Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market with NGN and a default Nigeria retail price list
 - No automatic foreign-exchange conversion is performed; prices must be explicitly entered for each enabled market currency
 - The pricing resolver returns a product/variant/market/currency price snapshot shape for later cart and order use
+- Latest GitHub Actions validation passed: ESLint, TypeScript, 34 unit tests and production build
 
 ### Batch 3 verification still required
 
