@@ -147,7 +147,7 @@ export default async function PricingAdminPage() {
             <button className="admin-button" type="submit">Save variant price</button>
           </form>
         )}
-        <p className="admin-help">Enter major currency units. Values are converted exactly into integer minor units using the selected currency's precision. Prices are never converted automatically.</p>
+        <p className="admin-help">Enter major currency units. Values are converted exactly into integer minor units using the selected currency precision. Prices are never converted automatically.</p>
       </section>
 
       <section className="admin-panel admin-product-panel">
