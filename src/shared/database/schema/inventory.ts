@@ -97,7 +97,9 @@ export const stockMovements = pgTable("stock_movements", {
       (${table.movementType} in ('opening_balance', 'purchase_receipt', 'customer_return_restock')
         and ${table.onHandDelta} > 0 and ${table.reservedDelta} = 0)
       or (${table.movementType} = 'sale'
-        and ${table.onHandDelta} < 0 and ${table.reservedDelta} <= 0)
+        and ${table.onHandDelta} < 0
+        and ${table.reservedDelta} <= 0
+        and ${table.reservedDelta} >= ${table.onHandDelta})
       or (${table.movementType} = 'reservation'
         and ${table.onHandDelta} = 0 and ${table.reservedDelta} > 0)
       or (${table.movementType} = 'reservation_release'
