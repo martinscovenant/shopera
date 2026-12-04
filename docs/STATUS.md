@@ -38,7 +38,9 @@ Verification:
 
 ## Batch 3 — Market-aware pricing
 
-**Implementation and local verification completed on draft PR #3: `feat/market-aware-pricing-20261204`. Awaiting final review and explicit merge approval.**
+**Completed and squash-merged into `main` via PR #3 on 2026-12-04.**
+
+Merge commit: `9752c35741f5e3e411251d2c81ae4e00b052153c`.
 
 - Added price lists scoped to an active market and enabled currency
 - Added variant price entries stored as integer minor units, with exact decimal-string/BigInt parsing and currency-aware formatting
@@ -47,29 +49,34 @@ Verification:
 - Added active market resolution from the country allowlist
 - Enforced one active market assignment per country with a transaction-scoped advisory lock, including concurrent market-creation requests
 - Added market/currency configuration services and a local-only Markets & Pricing admin workspace
-- Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market, NGN as its default currency and the Nigeria retail price list
+- Migration `0003-market-aware-pricing` seeds Nigeria as the initial active market, NGN as its default currency and the Nigeria retail price list
 - No automatic foreign-exchange conversion is performed; prices must be entered explicitly for each enabled market currency
 - The pricing resolver returns a product/variant/market/currency price snapshot shape for later cart and order use; it does not persist order-line snapshots
 
 ### Batch 3 verification
 
-- Migration `0003` was applied to the local `shopera_dev` database after explicit approval. The migration history, Nigeria/NGN seed, price-list tables and price-history protection triggers were checked.
-- Local `npm run check`: ESLint passed, Next.js route type generation and TypeScript passed, and all 34 unit tests passed.
+- Migration `0003` was applied to the local `shopera_dev` database after explicit approval. The migration history, Nigeria/NGN seed, price-list tables and price-history protection triggers were checked. No staging or production database was changed.
+- Local `npm run check`: ESLint, Next.js route type generation, TypeScript and all 34 unit tests passed.
 - Local production build passed.
 - Default Playwright run: 4 read-only smoke tests passed; 2 opt-in mutating tests were skipped by design.
 - Dedicated local-only Nigeria NGN pricing workflow: 1/1 passed, covering product/variant setup, initial price creation, price update and both price-history records.
-- GitHub Actions CI passed on commit `8235a63060860df422ddc4ef4b3e9d630de672f3` (run #34).
+- Dedicated market assignment integration test passed against local `shopera_dev` (1/1), covering concurrent competing requests, a later sequential duplicate request, and the single persisted active assignment. Test data was cleaned up.
+- GitHub Actions CI passed on PR head commit `fb80d06b1c8fb08fa66de90c5f33a6fd34ac561c` (run #40) and on merge commit `9752c35741f5e3e411251d2c81ae4e00b052153c` (post-merge run #41).
+- The default test suite reports 34 passed and skips the opt-in market integration test unless explicitly enabled.
+- Vite prints a non-blocking config-loader compatibility warning; it did not fail lint, tests or the production build.
 
-### Final market-assignment safeguard
+## Batch 4 — Customer-facing catalogue
 
-- Market creation now takes a transaction-scoped advisory lock keyed by the country ISO2 code.
-- Within that serialized transaction it rejects a country already assigned to any active market before creating or reactivating the country.
-- This prevents concurrent market-creation requests from assigning the same country to two active markets.
-- An opt-in local integration test covers concurrent competing requests, a subsequent sequential duplicate request, and the persisted single active assignment. It cleans up its own QA market, country and currency records.
+**Next planned batch; implementation has not started.**
+
+- Public product listing and category browsing for active products only
+- Product detail pages with product media, descriptions and variant options
+- Market-aware prices resolved from the selected active market and enabled currency
+- Clear handling when a product variant has no price in the selected market; never show a placeholder or automatically converted price
+- Responsive storefront experience consistent with the approved ivory, taupe and espresso design direction
 
 ## Deferred to later batches
 
-- Public product listing and product detail pages backed by market-specific prices
 - Customer authentication and staff role-based authorization
 - Shopping cart, checkout, payment and order management with persistent order-line price snapshots
 - Automatic FX rates/conversion (only if a defined provider and business policy are selected)
@@ -78,4 +85,4 @@ Verification:
 - Courier integrations, fulfilment and returns administration
 - Hosting, production infrastructure and launch preparation
 
-No staging migration, production resource creation or deployment is part of Batch 3. PR #3 remains a draft and has not been merged.
+No staging migration, production resource creation or deployment was performed as part of Batch 3. Batch 3 is merged into `main`; Batch 4 is the next planned development batch.
