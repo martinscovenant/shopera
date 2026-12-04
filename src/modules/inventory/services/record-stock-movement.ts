@@ -28,7 +28,9 @@ export async function recordStockMovement(input: StockMovementInput) {
           existing.stockLocationId === movement.stockLocationId &&
           existing.movementType === movement.movementType &&
           existing.onHandDelta === movement.onHandDelta &&
-          existing.reservedDelta === movement.reservedDelta;
+          existing.reservedDelta === movement.reservedDelta &&
+          existing.reason === (movement.reason ?? null) &&
+          existing.reference === (movement.reference ?? null);
 
         if (!sameRequest) {
           throw new Error("This idempotency key was already used for a different stock movement");
