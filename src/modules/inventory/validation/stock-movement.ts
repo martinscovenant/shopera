@@ -27,7 +27,7 @@ export const stockMovementInputSchema = z.object({
       movementType === "customer_return_restock")
       ? onHandDelta <= 0 || reservedDelta !== 0
       : movementType === "sale"
-        ? onHandDelta >= 0 || reservedDelta > 0
+        ? onHandDelta >= 0 || reservedDelta > 0 || reservedDelta < onHandDelta
         : movementType === "reservation"
           ? onHandDelta !== 0 || reservedDelta <= 0
           : movementType === "reservation_release"
