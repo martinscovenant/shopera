@@ -2,14 +2,28 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
+import { listStorefrontCategories } from "@/modules/catalogue/services/storefront";
 
-const categories = [
-  { number: "01", name: "Fashion", note: "Pieces to make your own", tone: "fashion-art" },
-  { number: "02", name: "Shoes & bags", note: "The finishing touches", tone: "accessory-art" },
-  { number: "03", name: "Beauty", note: "Everyday rituals, reimagined", tone: "beauty-art" },
+const fallbackCategories = [
+  { number: "01", name: "Fashion", note: "Pieces to make your own", tone: "fashion-art", href: "/shop" },
+  { number: "02", name: "Shoes & bags", note: "The finishing touches", tone: "accessory-art", href: "/shop" },
+  { number: "03", name: "Beauty", note: "Everyday rituals, reimagined", tone: "beauty-art", href: "/shop" },
 ];
 
-export default function HomePage() {
+const categoryTones = ["fashion-art", "accessory-art", "beauty-art"];
+
+export default async function HomePage() {
+  const activeCategories = await listStorefrontCategories();
+  const categories = activeCategories.length > 0
+    ? activeCategories.slice(0, 3).map((category, index) => ({
+      number: String(index + 1).padStart(2, "0"),
+      name: category.name,
+      note: category.description ?? "Explore the collection",
+      tone: categoryTones[index % categoryTones.length],
+      href: `/category/${category.slug}`,
+    }))
+    : fallbackCategories;
+
   return (
     <>
       <div className="announcement-bar">A new way to discover style <span>—</span> Explore the Shopera collection</div>
@@ -48,7 +62,7 @@ export default function HomePage() {
           </div>
           <div className="category-grid">
             {categories.map((category) => (
-              <Link className="category-card" href="/shop" key={category.number}>
+              <Link className="category-card" href={category.href} key={category.number}>
                 <div className={`category-art ${category.tone}`}><span className="category-number">{category.number}</span><span className="category-art-mark">S.</span></div>
                 <div className="category-meta"><div><h3>{category.name}</h3><p>{category.note}</p></div><span className="category-arrow"><ArrowRight size={17} /></span></div>
               </Link>

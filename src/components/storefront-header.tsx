@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { StorefrontMarketSelector } from "@/components/storefront-market-selector";
+import { listStorefrontCategories } from "@/modules/catalogue/services/storefront";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
-const navigation = [
-  { label: "Shop all", href: "/shop" },
-  { label: "New in", href: "/shop?sort=new" },
-  { label: "Fashion", href: "/shop" },
-  { label: "Shoes", href: "/shop" },
-  { label: "Bags", href: "/shop" },
-  { label: "Accessories", href: "/shop" },
-  { label: "Beauty", href: "/shop" },
-];
-
 export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }) {
-  const { options, selected } = await getStorefrontMarketState();
+  const [{ options, selected }, categories] = await Promise.all([
+    getStorefrontMarketState(),
+    listStorefrontCategories(),
+  ]);
+  const navigation = [
+    { label: "Shop all", href: "/shop" },
+    { label: "New in", href: "/shop?sort=new" },
+    ...categories.slice(0, 5).map((category) => ({
+      label: category.name,
+      href: `/category/${category.slug}`,
+    })),
+  ];
 
   return (
     <header className="site-header">
