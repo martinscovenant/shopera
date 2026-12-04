@@ -38,26 +38,30 @@ Verification:
 
 ## Batch 3 — Market-aware pricing
 
-**In progress on draft PR: `feat/market-aware-pricing-20261204`.**
+**Implementation and local verification completed on draft PR #3: `feat/market-aware-pricing-20261204`. Awaiting final review and explicit merge approval.**
 
-- Added price lists scoped to an active market and an enabled currency
-- Added variant price entries stored as integer minor units
-- Added compare-at price validation
-- Added append-only price change history with database UPDATE/DELETE/TRUNCATE protection
-- Added exact decimal-string to minor-unit conversion and locale-aware currency formatting
+- Added price lists scoped to an active market and enabled currency
+- Added variant price entries stored as integer minor units, with exact decimal-string/BigInt parsing and currency-aware formatting
+- Added compare-at validation and transactional price updates
+- Added append-only price-change history with database protection against UPDATE, DELETE and TRUNCATE
 - Added active market resolution from the country allowlist
-- Added market/currency configuration services and a local Markets & Pricing admin workspace
-- Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market with NGN and a default Nigeria retail price list
-- No automatic foreign-exchange conversion is performed; prices must be explicitly entered for each enabled market currency
-- The pricing resolver returns a product/variant/market/currency price snapshot shape for later cart and order use
-- Latest GitHub Actions validation passed: ESLint, TypeScript, 34 unit tests and production build
+- Added market/currency configuration services and a local-only Markets & Pricing admin workspace
+- Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market, NGN as its default currency and the Nigeria retail price list
+- No automatic foreign-exchange conversion is performed; prices must be entered explicitly for each enabled market currency
+- The pricing resolver returns a product/variant/market/currency price snapshot shape for later cart and order use; it does not persist order-line snapshots
 
-### Batch 3 verification still required
+### Batch 3 verification
 
-- GitHub Actions lint, typecheck, unit tests and production build
-- Review generated SQL, Drizzle snapshot and migration journal
-- Local application of migration `0003` to `shopera_dev` only, after a separate explicit approval
-- Local admin verification of Nigeria/NGN seed, market creation, currency enablement, price list creation, price writes, history and market price resolution
+- Migration `0003` was applied to the local `shopera_dev` database after explicit approval. The migration history, Nigeria/NGN seed, price-list tables and price-history protection triggers were checked.
+- Local `npm run check`: ESLint passed, Next.js route type generation and TypeScript passed, and all 34 unit tests passed.
+- Local production build passed.
+- Default Playwright run: 4 read-only smoke tests passed; 2 opt-in mutating tests were skipped by design.
+- Dedicated local-only Nigeria NGN pricing workflow: 1/1 passed, covering product/variant setup, initial price creation, price update and both price-history records.
+- GitHub Actions CI passed on commit `8235a63060860df422ddc4ef4b3e9d630de672f3` (run #34).
+
+### Review note
+
+- The country resolver fails closed when a country is mapped to more than one active market. The current market-creation service does not proactively prevent creating that ambiguous mapping. Keep country assignments unique while configuring additional markets; hardening this guard in the market-creation service is a follow-up before broad multi-market administration.
 
 ## Deferred to later batches
 
@@ -70,4 +74,4 @@ Verification:
 - Courier integrations, fulfilment and returns administration
 - Hosting, production infrastructure and launch preparation
 
-No staging migration, production resource creation or deployment is part of the current work.
+No staging migration, production resource creation or deployment is part of Batch 3. PR #3 remains a draft and has not been merged.
