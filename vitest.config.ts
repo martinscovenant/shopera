@@ -6,8 +6,8 @@ const sourceDirectory = `${resolve(process.cwd(), "src")}/`;
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@core\\//, replacement: sourceDirectory },
-      { find: /^@\\//, replacement: sourceDirectory },
+      { find: /^@core\//, replacement: sourceDirectory },
+      { find: /^@\//, replacement: sourceDirectory },
     ],
   },
   test: {
