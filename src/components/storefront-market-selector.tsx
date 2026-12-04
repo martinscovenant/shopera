@@ -20,9 +20,13 @@ export function StorefrontMarketSelector({ options, selected, returnTo }: Props)
 
   if (!selectedMarket) return null;
 
+  const fallbackCurrency = selectedMarket.currencies.find(
+    (currency) => currency.code === selectedMarket.defaultCurrencyCode,
+  ) ?? selectedMarket.currencies[0];
   const selectedCurrency = selectedMarket.currencies.some((currency) => currency.code === currencyCode)
     ? currencyCode
-    : selectedMarket.defaultCurrencyCode;
+    : (fallbackCurrency?.code ?? "");
+  if (!selectedCurrency) return null;
 
   return (
     <details className="storefront-market-selector">
@@ -43,7 +47,10 @@ export function StorefrontMarketSelector({ options, selected, returnTo }: Props)
                 const nextMarketCode = event.target.value;
                 setMarketCode(nextMarketCode);
                 const nextMarket = options.find((option) => option.code === nextMarketCode);
-                setCurrencyCode(nextMarket?.defaultCurrencyCode ?? "");
+                const nextCurrency = nextMarket?.currencies.find(
+                  (currency) => currency.code === nextMarket.defaultCurrencyCode,
+                ) ?? nextMarket?.currencies[0];
+                setCurrencyCode(nextCurrency?.code ?? "");
               }}
             >
               {options.map((option) => (
