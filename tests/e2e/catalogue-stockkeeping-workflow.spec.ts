@@ -191,6 +191,8 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
   // The form's whole-unit/minimum rule must reject zero before a server action is submitted.
   await movementType.selectOption("purchase_receipt");
   await quantity.fill("0");
+  await reference.fill(`E2E-INVALID-${runId}`);
+  await idempotencyKey.fill(`shopera-e2e-${runId}-invalid`);
   expect(await quantity.evaluate((input) => (input as HTMLInputElement).checkValidity())).toBe(false);
   await recordButton.click();
   await expectBalance(12, 1, 11);
