@@ -17,7 +17,7 @@ export async function createStockLocation(input: unknown) {
     // Serialize default selection so simultaneous first-location requests
     // cannot both observe an empty or default-less table.
     await transaction.execute(
-      sql\`select pg_advisory_xact_lock(1, hashtext('shopera.stock_locations.default'))\`,
+      sql.raw("select pg_advisory_xact_lock(1, hashtext('shopera.stock_locations.default'))"),
     );
 
     const [existingDefault] = await transaction
