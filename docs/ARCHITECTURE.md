@@ -9,7 +9,7 @@ Shopera is an inventory-owning retailer. It purchases products from suppliers, r
 - Markets: Nigeria and selected international destinations, activated through an allowlist.
 - Inventory: one initial physical stock location.
 - Fulfilment: Shopera-managed, with optional courier integrations.
-- Currency: NGN as the initial operating currency; market-specific currencies supported by the data model.
+- Currency: NGN is the initial operating currency in the Nigeria market; additional markets and explicitly enabled currencies are configured through the market allowlist.
 - Infrastructure: free/low-cost development and staging choices until actual usage justifies upgrades.
 
 ## Architecture style
@@ -32,8 +32,10 @@ Modules should not write directly to another module's tables. Cross-domain opera
 
 ## Financial and inventory invariants
 
-- Store money as integer minor units or exact decimal values, always with an ISO currency code.
-- Snapshot order item names, SKUs, variant details, prices and currency at purchase time.
+- Store prices and money as integer minor units with an ISO currency code and the currency's configured minor-unit precision.
+- A market can display only currencies explicitly enabled for that market; each enabled currency requires its own price list and explicit variant prices.
+- Never silently convert a price using an assumed or stale exchange rate. FX conversion requires a separately selected provider, rate timestamp and business policy.
+- Snapshot order item names, SKUs, variant details, market, currency, price-list code, compare-at amount and selling amount at purchase time.
 - Store the exchange-rate snapshot used for each priced order.
 - Verify payment status server-side; browser redirects are not proof of payment.
 - Process payment events idempotently.

@@ -11,6 +11,7 @@ export default function AdminLayout({ children }: Readonly<{ children: ReactNode
         <nav aria-label="Admin navigation" className="admin-nav">
           <Link href="/admin/catalogue">Catalogue</Link>
           <Link href="/admin/stockkeeping">Stockkeeping</Link>
+          <Link href="/admin/pricing">Markets &amp; pricing</Link>
           <Link href="/">View storefront</Link>
         </nav>
         <span className="admin-local-badge">LOCAL PREVIEW</span>

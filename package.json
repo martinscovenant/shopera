@@ -12,14 +12,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/assert-local-db.mjs && drizzle-kit migrate",
     "db:studio": "node scripts/assert-local-db.mjs && drizzle-kit studio",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "test:market-integration": "vitest run tests/integration/markets.integration.test.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",

@@ -9,77 +9,73 @@
 - Modular monolith boundaries and environment validation
 - PostgreSQL + Drizzle configuration
 - Country, currency and market schema
-- Local-only migration/studio guard
-- ESLint, TypeScript, Vitest, Playwright and production build verified locally
-- GitHub Actions CI passed for the foundation PR and main branch merge
+- Local-only database migration/studio guard
+- ESLint, TypeScript, Vitest, Playwright and production build verified
 
 The initial market migration was applied and verified on the dedicated local `shopera_dev` database. No staging or production database has been changed.
 
 ## Batch 2 — Catalogue and stockkeeping
 
-**Implemented on open draft PR #2: `feat/catalogue-stockkeeping-foundation`.**
+**Completed and merged into `main` via PR #2.**
 
 - Hierarchical categories, brands, products, variants and product media
 - Draft, active and archived product lifecycle
 - Optional unique SKU/barcode fields and flexible variant option values
-- One-primary-image-per-product database constraint
-- Stock locations with at most one default location
-- Per-variant/per-location on-hand, reserved and reorder-point balances
-- Inventory checks for non-negative quantities and reservation limits
-- Stock movement types, direction constraints, optional idempotency keys and append-only audit ledger
-- Zod validation for catalogue inputs, locations and stock movements
-- Catalogue services for creating categories, brands, products, variants, media and archiving products
-- Transactional stock movement service with row locking and idempotency handling
-- Database-level protection against UPDATE, DELETE and TRUNCATE of stock movement rows
-- Local-only catalogue and stockkeeping admin preview pages
-- Development server bound to loopback (`127.0.0.1`) so the unauthenticated local preview is not exposed on the LAN
-- Forms for product setup, variant options, image URLs, stock locations and stock movements
+- Stock locations and per-variant/per-location inventory levels
+- Transactional movements, row locking, idempotency and reservation accounting
+- Database constraints for inventory balances and movement directions
+- Append-only stock movement ledger enforced by database triggers
+- Local-only catalogue and stockkeeping admin previews, bound to `127.0.0.1`
 
-### Local database verification
+Local `shopera_dev` migrations `0000`–`0002` were applied and verified with no staging or production database changes.
 
-The user approved applying migrations to the dedicated local `shopera_dev` database only.
-
-- Migrations `0000`, `0001` and `0002` are applied and present in migration history
-- Catalogue and inventory tables, indexes, foreign keys and check constraints were verified
-- Append-only ledger behavior was tested: INSERT permitted; UPDATE, DELETE and TRUNCATE rejected
-- Test records used for the ledger trigger check were rolled back
-- No staging or production database was changed
-
-### Application and test verification
-
-- ESLint passed
-- TypeScript passed
+Verification:
 - Unit tests: 23/23 passed
-- Read-only Playwright smoke tests: 3/3 passed (homepage, catalogue and stockkeeping)
-- Mutating catalogue-to-stockkeeping Playwright workflow: 1/1 passed against local `shopera_dev`
-- The workflow verified category, brand, active product, variant, media URL, stock location, opening balance, duplicate idempotency, receipt, sale, adjustment, reservation, release, reserved-stock sale and zero-quantity rejection
-- Final test balance verified: 12 on hand, 1 reserved, 11 available
-- Next.js production build passed
-- npm audit reported 0 vulnerabilities
-- GitHub Actions CI passed on the latest application/test commit
+- Read-only Playwright smoke tests: 3/3 passed
+- Mutating catalogue-to-stockkeeping workflow: 1/1 passed
+- GitHub Actions on the merged main commit: passed
+- Production build passed; npm audit reported 0 vulnerabilities
 
-### Remaining before merge
+## Batch 3 — Market-aware pricing
 
-- Final human review of PR #2 and its documented limitations
-- Explicit approval is still required before merging
+**Implementation and local verification completed on draft PR #3: `feat/market-aware-pricing-20261204`. Awaiting final review and explicit merge approval.**
 
-### Known preview limitations
+- Added price lists scoped to an active market and enabled currency
+- Added variant price entries stored as integer minor units, with exact decimal-string/BigInt parsing and currency-aware formatting
+- Added compare-at validation and transactional price updates
+- Added append-only price-change history with database protection against UPDATE, DELETE and TRUNCATE
+- Added active market resolution from the country allowlist
+- Enforced one active market assignment per country with a transaction-scoped advisory lock, including concurrent market-creation requests
+- Added market/currency configuration services and a local-only Markets & Pricing admin workspace
+- Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market, NGN as its default currency and the Nigeria retail price list
+- No automatic foreign-exchange conversion is performed; prices must be entered explicitly for each enabled market currency
+- The pricing resolver returns a product/variant/market/currency price snapshot shape for later cart and order use; it does not persist order-line snapshots
 
-- Product media currently accepts an image URL; a local file-upload provider is not configured
-- The catalogue shows an image count but does not currently render image previews
-- Admin forms revalidate and refresh their lists after successful submission, but do not yet provide dedicated inline success/error messages
-- The admin preview remains local-only and is not production staff authentication
-- Failed E2E attempts left clearly labelled QA records in the local database; these are not customer data
+### Batch 3 verification
+
+- Migration `0003` was applied to the local `shopera_dev` database after explicit approval. The migration history, Nigeria/NGN seed, price-list tables and price-history protection triggers were checked.
+- Local `npm run check`: ESLint passed, Next.js route type generation and TypeScript passed, and all 34 unit tests passed.
+- Local production build passed.
+- Default Playwright run: 4 read-only smoke tests passed; 2 opt-in mutating tests were skipped by design.
+- Dedicated local-only Nigeria NGN pricing workflow: 1/1 passed, covering product/variant setup, initial price creation, price update and both price-history records.
+- GitHub Actions CI passed on commit `8235a63060860df422ddc4ef4b3e9d630de672f3` (run #34).
+
+### Final market-assignment safeguard
+
+- Market creation now takes a transaction-scoped advisory lock keyed by the country ISO2 code.
+- Within that serialized transaction it rejects a country already assigned to any active market before creating or reactivating the country.
+- This prevents concurrent market-creation requests from assigning the same country to two active markets.
+- An opt-in local integration test covers concurrent competing requests, a subsequent sequential duplicate request, and the persisted single active assignment. It cleans up its own QA market, country and currency records.
 
 ## Deferred to later batches
 
-- Customer authentication and production staff authorization
-- Market-aware prices and currency conversion
-- Public product listing and product detail experiences backed by the catalogue
-- Shopping cart, checkout, payments and order management
-- Purchasing workflows, suppliers, purchase orders and receiving workflows
+- Public product listing and product detail pages backed by market-specific prices
+- Customer authentication and staff role-based authorization
+- Shopping cart, checkout, payment and order management with persistent order-line price snapshots
+- Automatic FX rates/conversion (only if a defined provider and business policy are selected)
+- Suppliers, purchase orders and receiving workflows
 - Inventory batches, expiry tracking and FEFO allocation
 - Courier integrations, fulfilment and returns administration
-- Hosting and production infrastructure
+- Hosting, production infrastructure and launch preparation
 
-The admin preview is intentionally unavailable outside local development until identity and role-based authorization are implemented. No deployment, staging migration or production resource creation is part of Batch 2 without separate approval.
+No staging migration, production resource creation or deployment is part of Batch 3. PR #3 remains a draft and has not been merged.
