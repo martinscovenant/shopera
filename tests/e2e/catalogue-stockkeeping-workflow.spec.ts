@@ -109,6 +109,12 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
     adjustment?: number;
     consumeReserved?: boolean;
   }) {
+    // Server actions revalidate the page after each movement. Re-select both
+    // required relations because the variant select returns to its placeholder.
+    await page.getByLabel("Product variant").selectOption({
+      label: `${productName} — size: Medium · colour: Espresso · ${sku}`,
+    });
+    await page.getByLabel("Stock location").selectOption({ label: locationName });
     await movementType.selectOption(input.type);
     await quantity.fill(String(input.quantity));
     await adjustmentDelta.fill(input.adjustment === undefined ? "" : String(input.adjustment));
