@@ -1,5 +1,4 @@
 import {
-  AnyPgColumn,
   boolean,
   index,
   pgEnum,
@@ -9,6 +8,9 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  integer,
+  jsonb,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -27,7 +29,7 @@ export const categories = pgTable("categories", {
   name: varchar("name", { length: 80 }).notNull(),
   slug: varchar("slug", { length: 100 }).notNull(),
   description: text("description"),
-  sortOrder: varchar("sort_order", { length: 12 }).notNull().default("0"),
+  sortOrder: integer("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -82,13 +84,19 @@ export const productVariants = pgTable("product_variants", {
   ),
   sku: varchar("sku", { length: 64 }),
   barcode: varchar("barcode", { length: 80 }),
-  optionValues: text("option_values").notNull().default("{}"),
+  optionValues: jsonb("option_values").$type<Record<string, string>>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
-  uniqueIndex("product_variants_sku_unique").on(table.sku).where(sql`${table.sku} is not null`),
-  uniqueIndex("product_variants_barcode_unique").on(table.barcode).where(sql`${table.barcode} is not null`),
+  uniqueIndex("product_variants_sku_unique")
+    .on(table.sku)
+    .where(sql`${table.sku} is not null`),
+  uniqueIndex("product_variants_barcode_unique")
+    .on(table.barcode)
+    .where(sql`${table.barcode} is not null`),
   index("product_variants_product_id_idx").on(table.productId),
   index("product_variants_active_idx").on(table.isActive),
 ]);
@@ -101,7 +109,7 @@ export const productMedia = pgTable("product_media", {
   ),
   url: varchar("url", { length: 2048 }).notNull(),
   altText: varchar("alt_text", { length: 255 }),
-  sortOrder: varchar("sort_order", { length: 12 }).notNull().default("0"),
+  sortOrder: integer("sort_order").notNull().default(0),
   isPrimary: boolean("is_primary").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
