@@ -49,10 +49,26 @@ export function formatMinorUnits(
     throw new Error("Currency minor-unit precision must be between 0 and 4");
   }
 
-  return new Intl.NumberFormat(locale, {
+  const amount = BigInt(amountMinor);
+  const scale = 10n ** BigInt(minorUnit);
+  const majorUnits = amount / scale;
+  const fractionUnits = amount % scale;
+  const currencyFormatter = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: currencyCode,
     minimumFractionDigits: minorUnit,
     maximumFractionDigits: minorUnit,
-  }).format(amountMinor / (10 ** minorUnit));
+  });
+
+  if (minorUnit === 0) return currencyFormatter.format(majorUnits);
+
+  const localizedFraction = new Intl.NumberFormat(locale, {
+    useGrouping: false,
+    minimumIntegerDigits: minorUnit,
+    maximumFractionDigits: 0,
+  }).format(fractionUnits);
+
+  return currencyFormatter.formatToParts(majorUnits)
+    .map((part) => part.type === "fraction" ? localizedFraction : part.value)
+    .join("");
 }
