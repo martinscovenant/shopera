@@ -6,10 +6,11 @@ import {
   stockMovementInputSchema,
   type StockMovementInput,
 } from "../validation/stock-movement";
+import { stockMovementRequestMatches } from "./stock-movement-idempotency";
 
 /**
  * Records a stock change and updates its balance atomically.
- * Movement rows are append-only: historical rows are never updated or deleted.
+ * Movement rows are protected by the database append-only trigger migration.
  */
 export async function recordStockMovement(input: StockMovementInput) {
   const movement = stockMovementInputSchema.parse(input);
@@ -23,16 +24,7 @@ export async function recordStockMovement(input: StockMovementInput) {
         .limit(1);
 
       if (existing) {
-        const sameRequest =
-          existing.variantId === movement.variantId &&
-          existing.stockLocationId === movement.stockLocationId &&
-          existing.movementType === movement.movementType &&
-          existing.onHandDelta === movement.onHandDelta &&
-          existing.reservedDelta === movement.reservedDelta &&
-          existing.reason === (movement.reason ?? null) &&
-          existing.reference === (movement.reference ?? null);
-
-        if (!sameRequest) {
+        if (!stockMovementRequestMatches(existing, movement)) {
           throw new Error("This idempotency key was already used for a different stock movement");
         }
 
@@ -71,6 +63,46 @@ export async function recordStockMovement(input: StockMovementInput) {
       throw new Error("Inventory balance could not be initialized");
     }
 
+    // Claim the idempotency key before changing the balance. If a concurrent
+    // transaction already claimed it, this insert waits for that transaction
+    // and returns no row without aborting the current transaction.
+    const [createdMovement] = await transaction
+      .insert(stockMovements)
+      .values({
+        variantId: movement.variantId,
+        stockLocationId: movement.stockLocationId,
+        movementType: movement.movementType,
+        onHandDelta: movement.onHandDelta,
+        reservedDelta: movement.reservedDelta,
+        reason: movement.reason ?? null,
+        reference: movement.reference ?? null,
+        idempotencyKey: movement.idempotencyKey ?? null,
+      })
+      .onConflictDoNothing()
+      .returning();
+
+    if (!createdMovement) {
+      if (!movement.idempotencyKey) {
+        throw new Error("Stock movement could not be recorded");
+      }
+
+      const [existing] = await transaction
+        .select()
+        .from(stockMovements)
+        .where(eq(stockMovements.idempotencyKey, movement.idempotencyKey))
+        .limit(1);
+
+      if (!existing) {
+        throw new Error("The stock movement conflicted with an unexpected unique constraint");
+      }
+      if (!stockMovementRequestMatches(existing, movement)) {
+        throw new Error("This idempotency key was already used for a different stock movement");
+      }
+
+      return { movement: existing, inventory: current, duplicate: true };
+    }
+
+    // Any balance validation or update failure rolls back the movement insert.
     const next = calculateInventoryBalance(current, movement);
 
     const [updated] = await transaction
@@ -85,24 +117,6 @@ export async function recordStockMovement(input: StockMovementInput) {
 
     if (!updated) {
       throw new Error("Inventory balance could not be updated");
-    }
-
-    const [createdMovement] = await transaction
-      .insert(stockMovements)
-      .values({
-        variantId: movement.variantId,
-        stockLocationId: movement.stockLocationId,
-        movementType: movement.movementType,
-        onHandDelta: movement.onHandDelta,
-        reservedDelta: movement.reservedDelta,
-        reason: movement.reason ?? null,
-        reference: movement.reference ?? null,
-        idempotencyKey: movement.idempotencyKey ?? null,
-      })
-      .returning();
-
-    if (!createdMovement) {
-      throw new Error("Stock movement could not be recorded");
     }
 
     return { movement: createdMovement, inventory: updated, duplicate: false };

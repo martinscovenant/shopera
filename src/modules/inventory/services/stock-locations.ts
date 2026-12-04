@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   inventoryLevels,
@@ -8,12 +8,27 @@ import {
   stockMovements,
 } from "@/shared/database/schema";
 import { stockLocationInputSchema } from "../validation/stock-movement";
+import { resolveStockLocationDefault } from "./stock-location-defaults";
 
 export async function createStockLocation(input: unknown) {
   const values = stockLocationInputSchema.parse(input);
 
   return db.transaction(async (transaction) => {
-    if (values.isDefault) {
+    // Serialize default selection so simultaneous first-location requests
+    // cannot both observe an empty or default-less table.
+    await transaction.execute(
+      sql\`select pg_advisory_xact_lock(1, hashtext('shopera.stock_locations.default'))\`,
+    );
+
+    const [existingDefault] = await transaction
+      .select({ id: stockLocations.id })
+      .from(stockLocations)
+      .where(eq(stockLocations.isDefault, true))
+      .limit(1);
+
+    const isDefault = resolveStockLocationDefault(values.isDefault, Boolean(existingDefault));
+
+    if (isDefault && existingDefault) {
       await transaction
         .update(stockLocations)
         .set({ isDefault: false, updatedAt: new Date() })
@@ -22,7 +37,7 @@ export async function createStockLocation(input: unknown) {
 
     const [location] = await transaction
       .insert(stockLocations)
-      .values(values)
+      .values({ ...values, isDefault })
       .returning();
 
     return location;
@@ -81,7 +96,6 @@ export async function updateReorderPoint(inventoryLevelId: string, reorderPoint:
   if (!updated) throw new Error("Inventory level not found");
   return updated;
 }
-
 
 export async function listActiveVariantsForStock() {
   return db
