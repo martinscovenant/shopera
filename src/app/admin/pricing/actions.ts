@@ -55,7 +55,6 @@ export async function enableMarketCurrencyAction(formData: FormData) {
 
 export async function createMarketPriceListAction(formData: FormData) {
   assertLocalAdminAccess();
-  const { createMarketPriceList } = await import("@/modules/pricing/services/pricing");
   const [marketId, currencyCode] = formString(formData, "marketCurrency").split("|");
   if (!marketId || !currencyCode) throw new Error("Select a market and enabled currency");
 
