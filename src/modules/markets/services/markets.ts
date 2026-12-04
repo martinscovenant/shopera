@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   countries,
@@ -210,4 +210,33 @@ export async function listActiveMarkets() {
     .from(markets)
     .where(eq(markets.isActive, true))
     .orderBy(asc(markets.name));
+}
+
+export async function resolveActiveMarketForCountry(countryIso2: string) {
+  const normalizedIso2 = countryIso2.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(normalizedIso2)) {
+    throw new Error("Country code must be a two-letter ISO code");
+  }
+
+  const matches = await db.select({
+    id: markets.id,
+    code: markets.code,
+    name: markets.name,
+    defaultCurrencyCode: markets.defaultCurrencyCode,
+  })
+    .from(countries)
+    .innerJoin(marketCountries, eq(marketCountries.countryId, countries.id))
+    .innerJoin(markets, eq(marketCountries.marketId, markets.id))
+    .where(and(
+      eq(countries.iso2, normalizedIso2),
+      eq(countries.isActive, true),
+      eq(markets.isActive, true),
+    ))
+    .limit(2);
+
+  if (matches.length > 1) {
+    throw new Error(`Country ${normalizedIso2} is assigned to more than one active market`);
+  }
+
+  return matches[0] ?? null;
 }
