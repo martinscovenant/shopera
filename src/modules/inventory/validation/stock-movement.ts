@@ -89,3 +89,15 @@ export function calculateInventoryBalance(
 
   return { onHand, reserved, available: onHand - reserved };
 }
+
+
+export const stockLocationInputSchema = z.object({
+  code: z.string().trim().toUpperCase().min(2).max(32)
+    .regex(/^[A-Z0-9][A-Z0-9_-]*$/, "Use uppercase letters, numbers, underscores or hyphens"),
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(2000).nullable().optional(),
+  isActive: z.boolean().default(true),
+  isDefault: z.boolean().default(false),
+});
+
+export type StockLocationInput = z.infer<typeof stockLocationInputSchema>;
