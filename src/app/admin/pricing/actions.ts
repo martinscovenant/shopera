@@ -16,8 +16,12 @@ function formString(formData: FormData, key: string): string {
 }
 
 function requiredNumber(formData: FormData, key: string): number {
-  const value = Number(formData.get(key));
-  if (!Number.isInteger(value)) throw new Error(`${key} must be a whole number`);
+  const raw = formData.get(key);
+  if (typeof raw !== "string" || !/^\\d+$/.test(raw.trim())) {
+    throw new Error(`${key} must be a whole number`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) throw new Error(`${key} must be a safe whole number`);
   return value;
 }
 
