@@ -120,10 +120,6 @@ export async function recordStockMovementAction(formData: FormData) {
   const movementType = formString(formData, "movementType");
   const quantity = Number(formData.get("quantity"));
 
-  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-    throw new Error("Quantity must be a positive whole number.");
-  }
-
   let onHandDelta = 0;
   let reservedDelta = 0;
 
@@ -131,16 +127,28 @@ export async function recordStockMovementAction(formData: FormData) {
     case "opening_balance":
     case "purchase_receipt":
     case "customer_return_restock":
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Quantity must be a positive whole number.");
+      }
       onHandDelta = quantity;
       break;
     case "sale":
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Quantity must be a positive whole number.");
+      }
       onHandDelta = -quantity;
       reservedDelta = formData.get("consumeReserved") === "on" ? -quantity : 0;
       break;
     case "reservation":
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Quantity must be a positive whole number.");
+      }
       reservedDelta = quantity;
       break;
     case "reservation_release":
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Quantity must be a positive whole number.");
+      }
       reservedDelta = -quantity;
       break;
     case "adjustment":
@@ -150,6 +158,9 @@ export async function recordStockMovementAction(formData: FormData) {
       }
       break;
     case "write_off":
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Quantity must be a positive whole number.");
+      }
       onHandDelta = -quantity;
       break;
     default:
