@@ -66,11 +66,16 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
 
   // Stockkeeping: create the first location and select the new variant/location.
   await page.goto("/admin/stockkeeping");
+  const locationPanel = page.locator(".admin-grid-two .admin-panel").first();
+  const hadDefaultLocation = await locationPanel.getByText("Default", { exact: true }).count() > 0;
   await page.getByLabel("Location code").fill(locationCode);
   await page.getByLabel("Location name").fill(locationName);
-  await page.getByLabel("Make this the default location").check();
+  // Do not replace an existing real default location with a QA location.
   await page.getByRole("button", { name: "Create location" }).click();
   await expect(page.getByText(locationName, { exact: true })).toBeVisible();
+  if (!hadDefaultLocation) {
+    await expect(locationPanel.getByText("Default", { exact: true })).toBeVisible();
+  }
 
   await page.getByLabel("Product variant").selectOption({
     label: `${productName} — size: Medium · colour: Espresso · ${sku}`,
