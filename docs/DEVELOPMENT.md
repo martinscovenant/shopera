@@ -14,6 +14,8 @@
 4. Install dependencies with `npm install`.
 5. Start the app with `npm run dev`.
 
+The development server binds to `127.0.0.1` only. Keep the local-only admin preview on loopback; do not expose it to your LAN or a public interface. It also requires the database guard to approve the local `shopera_dev` database.
+
 ## Quality checks
 
 - `npm run lint`
