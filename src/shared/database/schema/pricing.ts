@@ -57,7 +57,7 @@ export const marketPriceEntries = pgTable("market_price_entries", {
   check("market_price_entries_amount_nonnegative", sql`${table.amountMinor} >= 0`),
   check(
     "market_price_entries_compare_at_greater",
-    sql`${table.compareAtMinor} is null or ${table.compareAtMinor} > ${table.amountMinor}`,
+    sql`${table.compareAtMinor} IS NULL OR ${table.compareAtMinor} > ${table.amountMinor}`,
   ),
 ]);
 
