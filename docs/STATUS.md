@@ -32,6 +32,7 @@ The initial market migration was applied and verified on the dedicated local `sh
 - Transactional stock movement service with row locking and idempotency handling
 - Database-level protection against UPDATE, DELETE and TRUNCATE of stock movement rows
 - Local-only catalogue and stockkeeping admin preview pages
+- Development server bound to loopback (`127.0.0.1`) so the unauthenticated local preview is not exposed on the LAN
 - Forms for product setup, variant options, image URLs, stock locations and stock movements
 
 ### Local database verification
