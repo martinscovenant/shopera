@@ -47,9 +47,11 @@ export function StorefrontMarketSelector({ options, selected, returnTo }: Props)
                 const nextMarketCode = event.target.value;
                 setMarketCode(nextMarketCode);
                 const nextMarket = options.find((option) => option.code === nextMarketCode);
-                const nextCurrency = nextMarket?.currencies.find(
-                  (currency) => currency.code === nextMarket.defaultCurrencyCode,
-                ) ?? nextMarket?.currencies[0];
+                const nextCurrency = nextMarket
+                  ? nextMarket.currencies.find(
+                    (currency) => currency.code === nextMarket.defaultCurrencyCode,
+                  ) ?? nextMarket.currencies[0]
+                  : undefined;
                 setCurrencyCode(nextCurrency?.code ?? "");
               }}
             >
