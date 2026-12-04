@@ -2,12 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { assertLocalAdminAccess } from "@/shared/config/local-admin-guard";
-import { createMarket, enableMarketCurrency } from "@/modules/markets/services/markets";
-import {
-  createMarketPriceList,
-  getPriceListCurrencyDetails,
-  setVariantPrice,
-} from "@/modules/pricing/services/pricing";
 import { parseMoneyToMinorUnits } from "@/modules/pricing/utils/money";
 
 function formString(formData: FormData, key: string): string {
@@ -28,6 +22,8 @@ function requiredNumber(formData: FormData, key: string): number {
 export async function createMarketAction(formData: FormData) {
   assertLocalAdminAccess();
 
+  const { createMarket } = await import("@/modules/markets/services/markets");
+
   await createMarket({
     name: formString(formData, "name"),
     code: formString(formData, "code"),
@@ -45,6 +41,8 @@ export async function createMarketAction(formData: FormData) {
 export async function enableMarketCurrencyAction(formData: FormData) {
   assertLocalAdminAccess();
 
+  const { enableMarketCurrency } = await import("@/modules/markets/services/markets");
+
   await enableMarketCurrency({
     marketId: formString(formData, "marketId"),
     currencyCode: formString(formData, "currencyCode"),
@@ -57,8 +55,11 @@ export async function enableMarketCurrencyAction(formData: FormData) {
 
 export async function createMarketPriceListAction(formData: FormData) {
   assertLocalAdminAccess();
+  const { createMarketPriceList } = await import("@/modules/pricing/services/pricing");
   const [marketId, currencyCode] = formString(formData, "marketCurrency").split("|");
   if (!marketId || !currencyCode) throw new Error("Select a market and enabled currency");
+
+  const { createMarketPriceList } = await import("@/modules/pricing/services/pricing");
 
   await createMarketPriceList({
     marketId,
@@ -75,6 +76,7 @@ export async function setVariantPriceAction(formData: FormData) {
   assertLocalAdminAccess();
 
   const priceListId = formString(formData, "priceListId");
+  const { getPriceListCurrencyDetails, setVariantPrice } = await import("@/modules/pricing/services/pricing");
   const currency = await getPriceListCurrencyDetails(priceListId);
   const rawAmount = formString(formData, "amount");
   const rawCompareAt = formString(formData, "compareAt");
