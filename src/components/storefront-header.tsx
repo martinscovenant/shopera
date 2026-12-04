@@ -7,7 +7,7 @@ export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }
   const [{ options, selected }, categories] = await Promise.all([
     getStorefrontMarketState(),
     import("@/modules/catalogue/services/storefront")
-      .then(({ listStorefrontCategories }) => listStorefrontCategories()),
+      .then(({ listStorefrontCategories }) => listStorefrontCategories(selected)),
   ]);
   const navigation = [
     { label: "Shop all", href: "/shop" },

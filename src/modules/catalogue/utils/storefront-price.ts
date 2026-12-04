@@ -36,3 +36,10 @@ export function summarizeStorefrontPrices(
     maximumAmountMinor: maximum.amountMinor,
   };
 }
+
+export function isStorefrontProductReady(input: {
+  hasProductMedia: boolean;
+  hasMarketPrice: boolean;
+}): boolean {
+  return input.hasProductMedia && input.hasMarketPrice;
+}

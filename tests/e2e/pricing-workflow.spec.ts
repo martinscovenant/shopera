@@ -1,4 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { afterEach, expect, test } from "@playwright/test";
+import { retireQaCatalogueFixture, type QaCatalogueFixture } from "./support/retire-qa-catalogue";
+
+let qaFixture: QaCatalogueFixture | null = null;
+
+afterEach(async () => {
+  if (!qaFixture) return;
+  try {
+    await retireQaCatalogueFixture(qaFixture);
+  } finally {
+    qaFixture = null;
+  }
+});
 
 function targetsLocalShoperaDatabase(): boolean {
   const rawUrl = process.env.DATABASE_URL;
@@ -24,6 +36,7 @@ test("Nigeria NGN pricing creates and versions a variant price", async ({ page }
   const categoryName = `E2E Pricing Category ${runId}`;
   const productName = `E2E Priced Product ${runId}`;
   const sku = `E2E-PRICE-${runId}`;
+  qaFixture = { categoryName, productName };
 
   await page.goto("/admin/catalogue");
   await page.getByLabel("Category name").fill(categoryName);

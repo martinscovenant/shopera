@@ -15,8 +15,8 @@ export default async function CategoryPage({ params }: Props) {
     getStorefrontMarketState(),
   ]);
   const [category, categories] = await Promise.all([
-    storefront.getStorefrontCategoryBySlug(slug),
-    storefront.listStorefrontCategories(),
+    storefront.getStorefrontCategoryBySlug(slug, marketState.selected),
+    storefront.listStorefrontCategories(marketState.selected),
   ]);
 
   if (!category) notFound();

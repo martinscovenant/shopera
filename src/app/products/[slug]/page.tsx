@@ -23,6 +23,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const primaryImage = product.media.find((item) => item.isPrimary) ?? product.media[0];
+  if (!primaryImage) notFound();
 
   return (
     <>

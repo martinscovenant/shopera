@@ -246,3 +246,8 @@ h1,h2,h3,p { margin-top:0; }
   .storefront-market-selector summary { min-width:68px; padding:5px; }
   .account-action { display:none; }
 }
+.storefront-product-main-image .storefront-image-placeholder,
+.storefront-product-thumbnail .storefront-image-placeholder {
+  width:100%;
+  height:100%;
+}

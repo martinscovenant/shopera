@@ -14,7 +14,7 @@ export default async function ShopPage({ searchParams }: Props) {
   ]);
   const { listStorefrontCategories, listStorefrontProducts } =
     await import("@/modules/catalogue/services/storefront");
-  const [categories] = await Promise.all([listStorefrontCategories()]);
+  const categories = await listStorefrontCategories(marketState.selected);
   const searchTerm = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const products = await listStorefrontProducts({
     market: marketState.selected,

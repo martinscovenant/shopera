@@ -14,7 +14,10 @@ import {
 } from "@/shared/database/schema";
 import type { StorefrontMarketSelection } from "@/modules/markets/services/markets";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
-import { summarizeStorefrontPrices } from "../utils/storefront-price";
+import {
+  isStorefrontProductReady,
+  summarizeStorefrontPrices,
+} from "../utils/storefront-price";
 
 export interface StorefrontCategory {
   id: string;

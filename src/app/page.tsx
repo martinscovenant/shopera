@@ -14,8 +14,10 @@ const categoryTones = ["fashion-art", "accessory-art", "beauty-art"];
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const { getStorefrontMarketState } = await import("@/shared/storefront/market-context");
+  const marketState = await getStorefrontMarketState();
   const { listStorefrontCategories } = await import("@/modules/catalogue/services/storefront");
-  const activeCategories = await listStorefrontCategories();
+  const activeCategories = await listStorefrontCategories(marketState.selected);
   const categories = activeCategories.length > 0
     ? activeCategories.slice(0, 3).map((category, index) => ({
       number: String(index + 1).padStart(2, "0"),
