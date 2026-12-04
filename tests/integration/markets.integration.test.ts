@@ -6,7 +6,7 @@ function targetsLocalShoperaDatabase(): boolean {
 
   try {
     const databaseUrl = new URL(rawUrl);
-    const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\\/+/, ""));
+    const databaseName = decodeURIComponent(databaseUrl.pathname.replace(/^\/+/, ""));
     return ["localhost", "127.0.0.1", "[::1]"].includes(databaseUrl.hostname)
       && databaseName === "shopera_dev";
   } catch {
@@ -127,15 +127,15 @@ describe.skipIf(!runMarketIntegration)("market country assignment integration", 
         [countryIso2],
       );
       await pool.query(
-        `DELETE FROM public.currencies currency
-         WHERE currency.code = $1
+        `DELETE FROM public.currencies AS cur
+         WHERE cur.code = $1
            AND NOT EXISTS (
              SELECT 1 FROM public.markets market
-             WHERE market.default_currency_code = currency.code
+             WHERE market.default_currency_code = cur.code
            )
            AND NOT EXISTS (
              SELECT 1 FROM public.market_currencies market_currency
-             WHERE market_currency.currency_code = currency.code
+             WHERE market_currency.currency_code = cur.code
            )`,
         [currencyCode],
       );
