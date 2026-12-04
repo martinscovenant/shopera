@@ -18,28 +18,31 @@ The initial market migration was applied and verified on the dedicated local `sh
 
 ## Batch 2 — Catalogue and stockkeeping
 
-**In progress on `feat/catalogue-stockkeeping-foundation`.**
+**Implemented on draft PR #2: `feat/catalogue-stockkeeping-foundation`.**
 
-Implemented on the feature branch:
-
-- Categories, category hierarchy, brands, products, variants and product media schema
+- Hierarchical categories, brands, products, variants and product media
 - Draft, active and archived product lifecycle
-- Optional unique SKU and barcode fields
-- Flexible variant options for size, colour, material and other product-specific attributes
+- Optional unique SKU/barcode fields and flexible typed variant options
 - One-primary-image-per-product database constraint
 - Stock locations with at most one default location
-- Per-variant/per-location inventory balances with non-negative and reservation checks
-- Append-only stock movement ledger with movement direction checks and idempotency key
-- Catalogue validation and catalogue service functions
-- Transactional stock movement service and inventory overview/location services
-- Unit tests for catalogue validation and inventory balance invariants
+- Per-variant/per-location on-hand, reserved and reorder-point balances
+- Inventory checks for non-negative quantities and reservation limits
+- Stock movement types, direction constraints, optional idempotency keys and append-only service boundary
+- Zod validation for catalogue inputs, locations and stock movements
+- Catalogue services for creating categories, brands, products, variants, media and archiving products
+- Transactional stock movement service with row locking and idempotency handling
+- Local-only catalogue and stockkeeping admin preview pages
+- Forms for product setup, variant options, image URLs, stock locations and stock movements
+
+GitHub Actions passed on the current feature-branch commit for dependency installation, ESLint, TypeScript, unit tests and production build. Local verification and the Batch 2 migration are still pending.
 
 ## Remaining in Batch 2
 
-- Generate and review the catalogue/inventory SQL migration locally
-- Apply that migration only to local `shopera_dev` after review and explicit approval
-- Build the local admin catalogue and stockkeeping workflows
-- Verify product creation, variants, media, stock receipt, adjustment, reservation, write-off and low-stock views
+- Pull the feature branch and run the same quality checks locally
+- Generate and review the catalogue/inventory SQL migration against the already-applied Batch 1 migration
+- Apply the new migration only to local `shopera_dev` after review and explicit approval
+- Exercise the local admin screens against the local database
+- Verify category/brand/product creation, variants, product media, stock receipts, adjustments, reservations, write-offs, idempotent retries and low-stock views
 - Run full local and GitHub CI checks before merge
 
 ## Deferred to later batches
@@ -47,8 +50,9 @@ Implemented on the feature branch:
 - Customer authentication and production admin authorization
 - Market-aware prices and currency conversion
 - Shopping cart, checkout, payments and order management
-- Purchasing workflows and supplier management
+- Purchasing workflows, suppliers, purchase orders and receiving workflows
+- Inventory batches, expiry tracking and FEFO allocation
 - Courier integrations, fulfilment and returns administration
 - Hosting and production infrastructure
 
-No deployment, staging migration or production resource creation is part of Batch 2 without separate approval.
+The admin preview is intentionally unavailable outside local development until identity and role-based authorization are implemented. No deployment, staging migration or production resource creation is part of Batch 2 without separate approval.
