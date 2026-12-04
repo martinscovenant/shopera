@@ -1,10 +1,11 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   inventoryLevels,
   productVariants,
   products,
   stockLocations,
+  stockMovements,
 } from "@/shared/database/schema";
 import { stockLocationInputSchema } from "../validation/stock-movement";
 
@@ -79,4 +80,44 @@ export async function updateReorderPoint(inventoryLevelId: string, reorderPoint:
 
   if (!updated) throw new Error("Inventory level not found");
   return updated;
+}
+
+
+export async function listActiveVariantsForStock() {
+  return db
+    .select({
+      id: productVariants.id,
+      productName: products.name,
+      sku: productVariants.sku,
+      optionValues: productVariants.optionValues,
+    })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .where(and(
+      eq(productVariants.isActive, true),
+      ne(products.status, "archived"),
+    ))
+    .orderBy(asc(products.name), asc(productVariants.sku));
+}
+
+export async function listRecentStockMovements() {
+  return db
+    .select({
+      id: stockMovements.id,
+      movementType: stockMovements.movementType,
+      onHandDelta: stockMovements.onHandDelta,
+      reservedDelta: stockMovements.reservedDelta,
+      reason: stockMovements.reason,
+      reference: stockMovements.reference,
+      createdAt: stockMovements.createdAt,
+      productName: products.name,
+      sku: productVariants.sku,
+      locationName: stockLocations.name,
+    })
+    .from(stockMovements)
+    .innerJoin(productVariants, eq(stockMovements.variantId, productVariants.id))
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .innerJoin(stockLocations, eq(stockMovements.stockLocationId, stockLocations.id))
+    .orderBy(desc(stockMovements.createdAt))
+    .limit(30);
 }
