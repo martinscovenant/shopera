@@ -10,7 +10,7 @@ Owns stock locations, per-variant balances and the stock movement ledger.
 - Available stock is calculated as on-hand minus reserved.
 - Every movement records on-hand and/or reserved deltas with a movement type, optional reason/reference and optional idempotency key.
 - Movement direction is validated in the module and again by PostgreSQL constraints.
-- The movement ledger is intended to be append-only. The database-level UPDATE/DELETE/TRUNCATE protection is being added as a follow-up migration and must be applied before production use.
+- The movement ledger is append-only. Migration `0002_stock-movement-append-only.sql` installs database-level UPDATE/DELETE/TRUNCATE protection; it has been applied and verified on the local `shopera_dev` database.
 - The inventory balance update and movement insert happen in one database transaction. A row lock protects concurrent updates to the same variant/location balance.
 - An idempotency key is claimed before a balance is changed. A concurrent retry with the same key returns the original movement without applying a second balance change; reusing a key for a different movement is rejected.
 
