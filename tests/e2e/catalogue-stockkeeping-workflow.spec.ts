@@ -125,7 +125,37 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
     } else {
       await consumeReserved.uncheck();
     }
-    await recordButton.click();
+
+    // Verify the browser is about to submit the intended form values. This catches
+    // a reset/stale select before it becomes an apparently successful stock action.
+    const submitted = await recordButton.evaluate((button) => {
+      const form = (button as HTMLButtonElement).form;
+      if (!form) throw new Error("Record movement button is not attached to a form");
+      return Object.fromEntries(new FormData(form).entries());
+    });
+    expect(submitted.variantId).toBeTruthy();
+    expect(submitted.stockLocationId).toBeTruthy();
+    expect(submitted.movementType).toBe(input.type);
+    expect(submitted.quantity).toBe(String(input.quantity));
+    expect(submitted.reference).toBe(input.reference);
+    expect(submitted.idempotencyKey).toBe(input.key);
+    expect(submitted.consumeReserved === "on").toBe(Boolean(input.consumeReserved));
+
+    // A React Server Action is a POST request, not necessarily a document navigation.
+    // Wait for that response before asserting that the refreshed inventory has changed.
+    const [actionResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) => response.request().method() === "POST"
+          && Boolean(response.request().headers()["next-action"]),
+        { timeout: 20_000 },
+      ),
+      recordButton.click(),
+    ]);
+    const actionBody = actionResponse.ok() ? "" : await actionResponse.text();
+    expect(
+      actionResponse.ok(),
+      `Stock movement server action returned HTTP ${actionResponse.status()}: ${actionBody}`,
+    ).toBe(true);
   }
 
   // Opening stock: 10 units.
