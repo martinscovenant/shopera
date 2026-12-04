@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 interface Props {
   src: string;
@@ -22,13 +22,9 @@ export function StorefrontImage({
   sizes,
   priority = false,
 }: Props) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (failed) {
+  if (failedSrc === src) {
     return (
       <div className={`storefront-image-placeholder ${className ?? ""}`} role="img" aria-label={alt}>
         <span>SHOPERA</span>
@@ -46,7 +42,7 @@ export function StorefrontImage({
       sizes={sizes}
       priority={priority}
       unoptimized
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }
