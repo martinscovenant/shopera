@@ -49,8 +49,8 @@ test("Nigeria NGN pricing creates and versions a variant price", async ({ page }
   await expect(page.getByRole("heading", { name: "Markets & pricing", exact: true })).toBeVisible();
   await expect(page.locator(".admin-record-list").first()).toContainText("Nigeria (NG)");
   await expect(page.locator(".admin-record-list").nth(1)).toContainText("Nigeria retail");
-  
-  const priceList = page.getByLabel("Price list");
+
+  const priceList = page.locator('select[name="priceListId"]');
   const variant = page.getByLabel("Product variant");
   const amount = page.getByLabel("Selling price");
   const compareAt = page.getByLabel("Compare-at price");
@@ -78,7 +78,16 @@ test("Nigeria NGN pricing creates and versions a variant price", async ({ page }
   await selectTargetAndSave("13000.00", "");
   await expect(priceRows.filter({ hasText: sku })).toContainText("13,000.00");
   await expect(priceRows.filter({ hasText: sku })).toContainText("—");
-  await expect(historyRows.filter({ hasText: sku })).toHaveCount(2);
-  await expect(historyRows.filter({ hasText: sku }).last()).toContainText("12,500.75");
-  await expect(historyRows.filter({ hasText: sku }).last()).toContainText("13,000.00");
+  const skuHistoryRows = historyRows.filter({ hasText: sku });
+  await expect(skuHistoryRows).toHaveCount(2);
+
+  // The audit query returns the newest change first.
+  const latestHistoryRow = skuHistoryRows.first();
+  await expect(latestHistoryRow).toContainText("12,500.75");
+  await expect(latestHistoryRow).toContainText("13,000.00");
+
+  // The original creation event remains directly below the latest update.
+  const originalHistoryRow = skuHistoryRows.nth(1);
+  await expect(originalHistoryRow).toContainText("—");
+  await expect(originalHistoryRow).toContainText("12,500.75");
 });
