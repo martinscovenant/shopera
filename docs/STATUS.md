@@ -10,7 +10,6 @@
 - PostgreSQL + Drizzle configuration
 - Country, currency and market schema
 - Local-only migration/studio guard
-- npm lockfile, zero-vulnerability audit at last verification
 - ESLint, TypeScript, Vitest, Playwright and production build verified locally
 - GitHub Actions CI passed for the foundation PR and main branch merge
 
@@ -18,37 +17,64 @@ The initial market migration was applied and verified on the dedicated local `sh
 
 ## Batch 2 — Catalogue and stockkeeping
 
-**Implemented on draft PR #2: `feat/catalogue-stockkeeping-foundation`.**
+**Implemented on open draft PR #2: `feat/catalogue-stockkeeping-foundation`.**
 
 - Hierarchical categories, brands, products, variants and product media
 - Draft, active and archived product lifecycle
-- Optional unique SKU/barcode fields and flexible typed variant options
+- Optional unique SKU/barcode fields and flexible variant option values
 - One-primary-image-per-product database constraint
 - Stock locations with at most one default location
 - Per-variant/per-location on-hand, reserved and reorder-point balances
 - Inventory checks for non-negative quantities and reservation limits
-- Stock movement types, direction constraints, optional idempotency keys and append-only service boundary
+- Stock movement types, direction constraints, optional idempotency keys and append-only audit ledger
 - Zod validation for catalogue inputs, locations and stock movements
 - Catalogue services for creating categories, brands, products, variants, media and archiving products
 - Transactional stock movement service with row locking and idempotency handling
+- Database-level protection against UPDATE, DELETE and TRUNCATE of stock movement rows
 - Local-only catalogue and stockkeeping admin preview pages
 - Forms for product setup, variant options, image URLs, stock locations and stock movements
 
-GitHub Actions passed on the current feature-branch commit for dependency installation, ESLint, TypeScript, unit tests and production build. Local verification and the Batch 2 migration are still pending.
+### Local database verification
 
-## Remaining in Batch 2
+The user approved applying migrations to the dedicated local `shopera_dev` database only.
 
-- Pull the feature branch and run the same quality checks locally
-- Generate and review the catalogue/inventory SQL migration against the already-applied Batch 1 migration
-- Apply the new migration only to local `shopera_dev` after review and explicit approval
-- Exercise the local admin screens against the local database
-- Verify category/brand/product creation, variants, product media, stock receipts, adjustments, reservations, write-offs, idempotent retries and low-stock views
-- Run full local and GitHub CI checks before merge
+- Migrations `0000`, `0001` and `0002` are applied and present in migration history
+- Catalogue and inventory tables, indexes, foreign keys and check constraints were verified
+- Append-only ledger behavior was tested: INSERT permitted; UPDATE, DELETE and TRUNCATE rejected
+- Test records used for the ledger trigger check were rolled back
+- No staging or production database was changed
+
+### Application and test verification
+
+- ESLint passed
+- TypeScript passed
+- Unit tests: 23/23 passed
+- Read-only Playwright smoke tests: 3/3 passed (homepage, catalogue and stockkeeping)
+- Mutating catalogue-to-stockkeeping Playwright workflow: 1/1 passed against local `shopera_dev`
+- The workflow verified category, brand, active product, variant, media URL, stock location, opening balance, duplicate idempotency, receipt, sale, adjustment, reservation, release, reserved-stock sale and zero-quantity rejection
+- Final test balance verified: 12 on hand, 1 reserved, 11 available
+- Next.js production build passed
+- npm audit reported 0 vulnerabilities
+- GitHub Actions CI passed on the latest application/test commit
+
+### Remaining before merge
+
+- Final human review of PR #2 and its documented limitations
+- Explicit approval is still required before merging
+
+### Known preview limitations
+
+- Product media currently accepts an image URL; a local file-upload provider is not configured
+- The catalogue shows an image count but does not currently render image previews
+- Admin forms revalidate and refresh their lists after successful submission, but do not yet provide dedicated inline success/error messages
+- The admin preview remains local-only and is not production staff authentication
+- Failed E2E attempts left clearly labelled QA records in the local database; these are not customer data
 
 ## Deferred to later batches
 
-- Customer authentication and production admin authorization
+- Customer authentication and production staff authorization
 - Market-aware prices and currency conversion
+- Public product listing and product detail experiences backed by the catalogue
 - Shopping cart, checkout, payments and order management
 - Purchasing workflows, suppliers, purchase orders and receiving workflows
 - Inventory batches, expiry tracking and FEFO allocation
