@@ -35,11 +35,11 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
 
   await page.getByLabel("Category name").fill(categoryName);
   await page.getByRole("button", { name: "Create category" }).click();
-  await expect(page.getByText(categoryName, { exact: true })).toBeVisible();
+  await expect(page.locator(".admin-grid-two .admin-panel").first().locator(".admin-record-list strong", { hasText: categoryName })).toBeVisible();
 
   await page.getByLabel("Brand name").fill(brandName);
   await page.getByRole("button", { name: "Create brand" }).click();
-  await expect(page.getByText(brandName, { exact: true })).toBeVisible();
+  await expect(page.locator(".admin-grid-two .admin-panel").nth(1).locator(".admin-record-list strong", { hasText: brandName })).toBeVisible();
 
   await page.getByLabel("Product name").fill(productName);
   await page.locator('select[name="categoryId"]').selectOption({ label: categoryName });
@@ -72,7 +72,7 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
   await page.getByLabel("Location name").fill(locationName);
   // Do not replace an existing real default location with a QA location.
   await page.getByRole("button", { name: "Create location" }).click();
-  await expect(page.getByText(locationName, { exact: true })).toBeVisible();
+  await expect(locationPanel.locator(".admin-record-list strong", { hasText: locationName })).toBeVisible();
   if (!hadDefaultLocation) {
     await expect(locationPanel.getByText("Default", { exact: true })).toBeVisible();
   }
