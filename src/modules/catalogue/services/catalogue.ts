@@ -158,20 +158,47 @@ export async function archiveProduct(productId: string) {
 }
 
 export async function listCatalogueProducts() {
-  return db
-    .select({
-      id: products.id,
-      name: products.name,
-      slug: products.slug,
-      status: products.status,
-      categoryName: categories.name,
-      brandName: brands.name,
-      createdAt: products.createdAt,
-    })
-    .from(products)
-    .innerJoin(categories, eq(products.categoryId, categories.id))
-    .leftJoin(brands, eq(products.brandId, brands.id))
-    .orderBy(desc(products.createdAt));
+  const [productRows, variantRows, mediaRows] = await Promise.all([
+    db
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        status: products.status,
+        categoryName: categories.name,
+        brandName: brands.name,
+        createdAt: products.createdAt,
+      })
+      .from(products)
+      .innerJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(brands, eq(products.brandId, brands.id))
+      .orderBy(desc(products.createdAt)),
+    db
+      .select({
+        id: productVariants.id,
+        productId: productVariants.productId,
+        sku: productVariants.sku,
+        barcode: productVariants.barcode,
+        optionValues: productVariants.optionValues,
+        isActive: productVariants.isActive,
+      })
+      .from(productVariants),
+    db
+      .select({
+        id: productMedia.id,
+        productId: productMedia.productId,
+        url: productMedia.url,
+        altText: productMedia.altText,
+        isPrimary: productMedia.isPrimary,
+      })
+      .from(productMedia),
+  ]);
+
+  return productRows.map((product) => ({
+    ...product,
+    variants: variantRows.filter((variant) => variant.productId === product.id),
+    media: mediaRows.filter((media) => media.productId === product.id),
+  }));
 }
 
 export async function listActiveCategories() {
