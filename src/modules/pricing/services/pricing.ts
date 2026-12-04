@@ -242,6 +242,24 @@ export async function setVariantPrice(input: unknown) {
   });
 }
 
+export async function getPriceListCurrencyDetails(priceListId: string) {
+  const [result] = await db.select({
+    currencyCode: currencies.code,
+    minorUnit: currencies.minorUnit,
+    isActive: marketPriceLists.isActive,
+  })
+    .from(marketPriceLists)
+    .innerJoin(currencies, eq(marketPriceLists.currencyCode, currencies.code))
+    .where(eq(marketPriceLists.id, priceListId))
+    .limit(1);
+
+  if (!result || !result.isActive) {
+    throw new Error("Choose an active price list");
+  }
+
+  return { currencyCode: result.currencyCode, minorUnit: result.minorUnit };
+}
+
 export async function listMarketPriceLists() {
   return db.select({
     id: marketPriceLists.id,
@@ -323,6 +341,30 @@ export async function listPriceEntries() {
     .innerJoin(productVariants, eq(marketPriceEntries.variantId, productVariants.id))
     .innerJoin(products, eq(productVariants.productId, products.id))
     .orderBy(desc(marketPriceEntries.updatedAt));
+}
+
+export async function listRecentPriceChanges() {
+  return db.select({
+    id: priceChangeHistory.id,
+    changedAt: priceChangeHistory.changedAt,
+    marketCode: markets.code,
+    marketName: markets.name,
+    priceListName: marketPriceLists.name,
+    currencyCode: currencies.code,
+    minorUnit: currencies.minorUnit,
+    productName: products.name,
+    sku: productVariants.sku,
+    previousAmountMinor: priceChangeHistory.previousAmountMinor,
+    newAmountMinor: priceChangeHistory.newAmountMinor,
+  })
+    .from(priceChangeHistory)
+    .innerJoin(marketPriceLists, eq(priceChangeHistory.priceListId, marketPriceLists.id))
+    .innerJoin(markets, eq(marketPriceLists.marketId, markets.id))
+    .innerJoin(currencies, eq(priceChangeHistory.currencyCode, currencies.code))
+    .innerJoin(productVariants, eq(priceChangeHistory.variantId, productVariants.id))
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .orderBy(desc(priceChangeHistory.changedAt))
+    .limit(50);
 }
 
 export async function resolveVariantPrice(input: {
