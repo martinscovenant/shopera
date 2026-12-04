@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { retireQaCatalogueFixture, type QaCatalogueFixture } from "./support/retire-qa-catalogue";
 
 let qaFixture: QaCatalogueFixture | null = null;
 
-afterEach(async () => {
+test.afterEach(async () => {
   if (!qaFixture) return;
   try {
     await retireQaCatalogueFixture(qaFixture);

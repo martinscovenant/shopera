@@ -268,7 +268,7 @@ export async function listStorefrontProducts(input: {
 
     // Never publish a card without real catalogue media and a price in the
     // customer's selected market.
-    if (!isStorefrontProductReady({
+    if (!firstMedia || !priceSummary || !isStorefrontProductReady({
       hasProductMedia: Boolean(firstMedia),
       hasMarketPrice: Boolean(priceSummary),
     })) return [];
