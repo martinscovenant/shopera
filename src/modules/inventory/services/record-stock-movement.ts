@@ -10,7 +10,7 @@ import { stockMovementRequestMatches } from "./stock-movement-idempotency";
 
 /**
  * Records a stock change and updates its balance atomically.
- * Movement rows are treated as append-only here; the database trigger migration is still pending.
+ * The database enforces the append-only movement ledger through migration 0002.
  */
 export async function recordStockMovement(input: StockMovementInput) {
   const movement = stockMovementInputSchema.parse(input);
