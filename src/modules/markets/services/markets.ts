@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   countries,
@@ -16,6 +16,10 @@ export async function createMarket(input: unknown) {
   const values = createMarketInputSchema.parse(input);
 
   return db.transaction(async (transaction) => {
+    // Serialize country assignments so concurrent requests cannot attach one
+    // country to two active markets between the check and the insert.
+    await transaction.execute(sql`select pg_advisory_xact_lock(5, hashtext(${values.countryIso2}))`);
+
     const [existingMarket] = await transaction
       .select({ id: markets.id })
       .from(markets)
@@ -34,6 +38,27 @@ export async function createMarket(input: unknown) {
 
     if (existingCountry && existingCountry.iso3 !== values.countryIso3) {
       throw new Error("The country ISO2 code is already registered with a different ISO3 code");
+    }
+
+    if (existingCountry) {
+      const [activeAssignment] = await transaction
+        .select({
+          code: markets.code,
+          name: markets.name,
+        })
+        .from(marketCountries)
+        .innerJoin(markets, eq(marketCountries.marketId, markets.id))
+        .where(and(
+          eq(marketCountries.countryId, existingCountry.id),
+          eq(markets.isActive, true),
+        ))
+        .limit(1);
+
+      if (activeAssignment) {
+        throw new Error(
+          `Country ${values.countryIso2} is already assigned to active market ${activeAssignment.name} (${activeAssignment.code})`,
+        );
+      }
     }
 
     const [country] = existingCountry

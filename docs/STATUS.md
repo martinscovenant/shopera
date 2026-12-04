@@ -45,6 +45,7 @@ Verification:
 - Added compare-at validation and transactional price updates
 - Added append-only price-change history with database protection against UPDATE, DELETE and TRUNCATE
 - Added active market resolution from the country allowlist
+- Enforced one active market assignment per country with a transaction-scoped advisory lock, including concurrent market-creation requests
 - Added market/currency configuration services and a local-only Markets & Pricing admin workspace
 - Migration `0003_market-aware-pricing` seeds Nigeria as the initial active market, NGN as its default currency and the Nigeria retail price list
 - No automatic foreign-exchange conversion is performed; prices must be entered explicitly for each enabled market currency
@@ -59,9 +60,12 @@ Verification:
 - Dedicated local-only Nigeria NGN pricing workflow: 1/1 passed, covering product/variant setup, initial price creation, price update and both price-history records.
 - GitHub Actions CI passed on commit `8235a63060860df422ddc4ef4b3e9d630de672f3` (run #34).
 
-### Review note
+### Final market-assignment safeguard
 
-- The country resolver fails closed when a country is mapped to more than one active market. The current market-creation service does not proactively prevent creating that ambiguous mapping. Keep country assignments unique while configuring additional markets; hardening this guard in the market-creation service is a follow-up before broad multi-market administration.
+- Market creation now takes a transaction-scoped advisory lock keyed by the country ISO2 code.
+- Within that serialized transaction it rejects a country already assigned to any active market before creating or reactivating the country.
+- This prevents concurrent market-creation requests from assigning the same country to two active markets.
+- An opt-in local integration test covers concurrent competing requests, a subsequent sequential duplicate request, and the persisted single active assignment. It cleans up its own QA market, country and currency records.
 
 ## Deferred to later batches
 
