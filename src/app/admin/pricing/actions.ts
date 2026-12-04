@@ -11,7 +11,7 @@ function formString(formData: FormData, key: string): string {
 
 function requiredNumber(formData: FormData, key: string): number {
   const raw = formData.get(key);
-  if (typeof raw !== "string" || !/^\\d+$/.test(raw.trim())) {
+  if (typeof raw !== "string" || !/^[0-9]+$/.test(raw.trim())) {
     throw new Error(`${key} must be a whole number`);
   }
   const value = Number(raw);
