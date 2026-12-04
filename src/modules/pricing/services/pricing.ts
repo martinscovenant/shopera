@@ -1,5 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
-import { sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   currencies,
@@ -96,7 +95,6 @@ export async function setVariantPrice(input: unknown) {
         currencyCode: marketPriceLists.currencyCode,
         isActive: marketPriceLists.isActive,
         marketIsActive: markets.isActive,
-        currencyMinorUnit: currencies.minorUnit,
         currencyIsActive: currencies.isActive,
         currencyIsEnabled: marketCurrencies.isEnabled,
       })
