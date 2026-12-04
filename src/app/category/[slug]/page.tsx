@@ -1,10 +1,5 @@
 import { notFound } from "next/navigation";
 import { StorefrontListingPage } from "@/components/storefront-listing-page";
-import {
-  getStorefrontCategoryBySlug,
-  listStorefrontCategories,
-  listStorefrontProducts,
-} from "@/modules/catalogue/services/storefront";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 interface Props {
@@ -15,15 +10,18 @@ export const dynamic = "force-dynamic";
 
 export default async function CategoryPage({ params }: Props) {
   const { slug } = await params;
-  const [category, categories, marketState] = await Promise.all([
-    getStorefrontCategoryBySlug(slug),
-    listStorefrontCategories(),
+  const [storefront, marketState] = await Promise.all([
+    import("@/modules/catalogue/services/storefront"),
     getStorefrontMarketState(),
+  ]);
+  const [category, categories] = await Promise.all([
+    storefront.getStorefrontCategoryBySlug(slug),
+    storefront.listStorefrontCategories(),
   ]);
 
   if (!category) notFound();
 
-  const products = await listStorefrontProducts({
+  const products = await storefront.listStorefrontProducts({
     market: marketState.selected,
     categorySlug: category.slug,
   });

@@ -2,7 +2,6 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { listStorefrontMarketOptions } from "@/modules/markets/services/markets";
 
 function formString(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -19,6 +18,7 @@ function safeReturnPath(value: string): string {
 export async function setStorefrontMarketAction(formData: FormData) {
   const marketCode = formString(formData, "marketCode").toUpperCase();
   const currencyCode = formString(formData, "currencyCode").toUpperCase();
+  const { listStorefrontMarketOptions } = await import("@/modules/markets/services/markets");
   const options = await listStorefrontMarketOptions();
   const market = options.find((option) => option.code.toUpperCase() === marketCode);
   const currency = market?.currencies.find((item) => item.code.toUpperCase() === currencyCode);

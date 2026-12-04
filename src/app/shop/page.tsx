@@ -1,8 +1,4 @@
 import { StorefrontListingPage } from "@/components/storefront-listing-page";
-import {
-  listStorefrontCategories,
-  listStorefrontProducts,
-} from "@/modules/catalogue/services/storefront";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 interface Props {
@@ -12,11 +8,13 @@ interface Props {
 export const dynamic = "force-dynamic";
 
 export default async function ShopPage({ searchParams }: Props) {
-  const [params, categories, marketState] = await Promise.all([
+  const [params, marketState] = await Promise.all([
     searchParams,
-    listStorefrontCategories(),
     getStorefrontMarketState(),
   ]);
+  const { listStorefrontCategories, listStorefrontProducts } =
+    await import("@/modules/catalogue/services/storefront");
+  const [categories] = await Promise.all([listStorefrontCategories()]);
   const searchTerm = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const products = await listStorefrontProducts({
     market: marketState.selected,

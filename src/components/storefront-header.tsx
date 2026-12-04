@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Menu, Search, ShoppingBag, UserRound } from "lucide-react";
 import { StorefrontMarketSelector } from "@/components/storefront-market-selector";
-import { listStorefrontCategories } from "@/modules/catalogue/services/storefront";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }) {
   const [{ options, selected }, categories] = await Promise.all([
     getStorefrontMarketState(),
-    listStorefrontCategories(),
+    import("@/modules/catalogue/services/storefront")
+      .then(({ listStorefrontCategories }) => listStorefrontCategories()),
   ]);
   const navigation = [
     { label: "Shop all", href: "/shop" },

@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
-import { listStorefrontCategories } from "@/modules/catalogue/services/storefront";
 
 const fallbackCategories = [
   { number: "01", name: "Fashion", note: "Pieces to make your own", tone: "fashion-art", href: "/shop" },
@@ -12,7 +11,10 @@ const fallbackCategories = [
 
 const categoryTones = ["fashion-art", "accessory-art", "beauty-art"];
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
+  const { listStorefrontCategories } = await import("@/modules/catalogue/services/storefront");
   const activeCategories = await listStorefrontCategories();
   const categories = activeCategories.length > 0
     ? activeCategories.slice(0, 3).map((category, index) => ({

@@ -2,13 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 import { cookies } from "next/headers";
-import {
-  listStorefrontMarketOptions,
-  selectStorefrontMarket,
-} from "@/modules/markets/services/markets";
-
 export const getStorefrontMarketState = cache(async () => {
   const cookieJar = await cookies();
+  const { listStorefrontMarketOptions, selectStorefrontMarket } =
+    await import("@/modules/markets/services/markets");
   const options = await listStorefrontMarketOptions();
   const selected = selectStorefrontMarket(
     options,

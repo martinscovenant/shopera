@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
 import { StorefrontProductVariants } from "@/components/storefront-product-variants";
-import { getStorefrontProductBySlug } from "@/modules/catalogue/services/storefront";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 interface Props {
@@ -15,8 +14,11 @@ export const dynamic = "force-dynamic";
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const marketState = await getStorefrontMarketState();
-  const product = await getStorefrontProductBySlug(slug, marketState.selected);
+  const [marketState, storefront] = await Promise.all([
+    getStorefrontMarketState(),
+    import("@/modules/catalogue/services/storefront"),
+  ]);
+  const product = await storefront.getStorefrontProductBySlug(slug, marketState.selected);
 
   if (!product) notFound();
 
