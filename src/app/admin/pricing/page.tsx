@@ -1,12 +1,4 @@
 import { assertLocalAdminAccess } from "@/shared/config/local-admin-guard";
-import { listMarketWorkspace } from "@/modules/markets/services/markets";
-import {
-  listActiveVariantsForPricing,
-  listEnabledMarketCurrencies,
-  listMarketPriceLists,
-  listPriceEntries,
-  listRecentPriceChanges,
-} from "@/modules/pricing/services/pricing";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
 import {
   createMarketAction,
@@ -19,6 +11,15 @@ export const dynamic = "force-dynamic";
 
 export default async function PricingAdminPage() {
   assertLocalAdminAccess();
+
+  const { listMarketWorkspace } = await import("@/modules/markets/services/markets");
+  const {
+    listActiveVariantsForPricing,
+    listEnabledMarketCurrencies,
+    listMarketPriceLists,
+    listPriceEntries,
+    listRecentPriceChanges,
+  } = await import("@/modules/pricing/services/pricing");
 
   const [markets, enabledCurrencies, priceLists, variants, entries, history] = await Promise.all([
     listMarketWorkspace(),
