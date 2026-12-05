@@ -38,10 +38,11 @@ DATABASE_URL=postgresql://postgres:YOUR_LOCAL_PASSWORD@127.0.0.1:5432/shopera_de
 SESSION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 PAYSTACK_SECRET_KEY=sk_test_replace_with_your_paystack_test_secret
 PAYSTACK_PUBLIC_KEY=pk_test_replace_with_your_paystack_test_public
+PAYSTACK_PASS_FEES_TO_CUSTOMERS=true
 SHOPERA_DEFAULT_DELIVERY_FEE_NGN_MINOR=REPLACE_WITH_YOUR_NAIRA_DELIVERY_FEE_IN_KOBO
 ```
 
-Use Paystack **test** credentials only. The delivery fee must be your chosen test value expressed in kobo; it is intentionally not guessed or defaulted by Shopera.
+Use Paystack **test** credentials only. Enable Settings → Preferences → Transaction fees → Pass fees to customers in the Paystack dashboard and set PAYSTACK_PASS_FEES_TO_CUSTOMERS=true in Shopera's .env.local. This is an account-level preference and affects all applications using the same Paystack account; Shopera does not change it. The delivery fee must be your chosen test value expressed in kobo; it is intentionally not guessed or defaulted by Shopera.
 
 ## 3. Apply the local migration
 
@@ -71,7 +72,7 @@ npm run dev
 
 Open `http://localhost:3000`, select Nigeria / NGN, add the product to the bag and complete the checkout form.
 
-The checkout summary is indicative only. The server recalculates item prices and checks stock before creating the order. Pending checkout reservations expire after 20 minutes.
+The checkout summary shows an estimated local NGN Paystack fee. Paystack calculates the exact fee on its hosted checkout based on the payment method/card country. Shopera initializes Paystack with the original order total (items plus delivery); Paystack adds its fee because the account-level pass-fees preference is enabled. On verification, Shopera requires requested_amount to equal the server-calculated order total and reconciles amount = requested_amount + fees before fulfilling the order. Pending checkout reservations expire after 20 minutes.
 
 ## 6. Run the payment scenarios
 
