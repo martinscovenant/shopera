@@ -45,14 +45,17 @@ Use Paystack **test** credentials only. The delivery fee must be your chosen tes
 
 ## 3. Apply the local migration
 
-From the repository root:
+From the repository root, load the values from `.env.local` into the current shell before running the guarded migration command. The database URL must point to loopback `shopera_dev`:
 
 ```bash
+set -a
+source .env.local
+set +a
 npm install
 npm run db:migrate
 ```
 
-The migration creates the order, order-line and payment-event tables. It is not run automatically by the application.
+The migration creates the order, order-line and payment-event tables. It is not run automatically by the application. The guard rejects staging, production and any non-loopback database.
 
 ## 4. Prepare one purchasable product
 
