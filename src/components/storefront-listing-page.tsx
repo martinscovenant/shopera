@@ -70,7 +70,7 @@ export function StorefrontListingPage({
         </div>
         {products.length > 0 ? (
           <div className="storefront-product-grid">
-            {products.map((product) => <StorefrontProductCardView key={product.id} product={product} />)}
+            {products.map((product, index) => <StorefrontProductCardView key={product.id} product={product} index={index} />)}
           </div>
         ) : (
           <div className="storefront-empty-state">

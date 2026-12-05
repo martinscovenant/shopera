@@ -374,3 +374,40 @@ h1,h2,h3,p { margin-top:0; }
     transform: none !important;
   }
 }
+
+/* Cinematic route and shared-product transitions */
+.storefront-route-transition {
+  min-height: 100svh;
+  transform-origin: 50% 0%;
+  backface-visibility: hidden;
+}
+.storefront-product-image-shared {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.storefront-product-image-shared > img,
+.storefront-product-image-shared > .storefront-image-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.storefront-product-card {
+  animation: none;
+}
+.storefront-product-gallery,
+.storefront-product-information {
+  animation: none;
+}
+.storefront-product-image-link {
+  isolation: isolate;
+}
+.storefront-product-image-shared {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .storefront-route-transition { transform: none !important; }
+  .storefront-product-image-shared { will-change: auto; }
+}
