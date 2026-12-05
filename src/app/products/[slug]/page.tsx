@@ -76,7 +76,22 @@ export default async function ProductPage({ params }: Props) {
                 ? `Prices for ${marketState.selected.name} · ${marketState.selected.currencyCode}`
                 : "Market pricing is not available yet"}
             </p>
-            <StorefrontProductVariants variants={product.variants} />
+            {marketState.selected ? (
+              <StorefrontProductVariants
+                variants={product.variants}
+                product={{
+                  id: product.id,
+                  name: product.name,
+                  slug: product.slug,
+                  imageUrl: primaryImage.url,
+                  imageAlt: primaryImage.altText ?? product.name,
+                }}
+                market={{
+                  marketCode: marketState.selected.code,
+                  marketName: marketState.selected.name,
+                }}
+              />
+            ) : null}
             <div className="storefront-product-service-note">
               <p>Thoughtful pieces, carefully selected.</p>
               <span>Product availability and checkout will be confirmed before orders open.</span>

@@ -47,6 +47,9 @@ export interface StorefrontProductVariant {
   optionValues: Record<string, string>;
   priceLabel: string | null;
   compareAtLabel: string | null;
+  amountMinor: number | null;
+  currencyCode: string | null;
+  minorUnit: number | null;
 }
 
 export interface StorefrontProductDetail {
@@ -361,6 +364,9 @@ export async function getStorefrontProductBySlug(
       compareAtLabel: price?.compareAtMinor !== null && price?.compareAtMinor !== undefined && market
         ? formatMinorUnits(price.compareAtMinor, market.currencyCode, market.minorUnit)
         : null,
+      amountMinor: price?.amountMinor ?? null,
+      currencyCode: price && market ? market.currencyCode : null,
+      minorUnit: price && market ? market.minorUnit : null,
     };
   });
 

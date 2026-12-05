@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ShoppingBag, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
+import { StorefrontCartDrawer } from "@/components/storefront-cart-drawer";
 import { StorefrontMarketSelector } from "@/components/storefront-market-selector";
 import { StorefrontMobileNav } from "@/components/storefront-mobile-nav";
 import { StorefrontSearchOverlay } from "@/components/storefront-search-overlay";
@@ -34,9 +35,7 @@ export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }
           <button className="icon-button account-action" aria-label="Account coming soon" type="button" disabled>
             <UserRound size={19} strokeWidth={1.5} />
           </button>
-          <button className="icon-button bag-action" aria-label="Shopping bag coming soon" type="button" disabled>
-            <ShoppingBag size={19} strokeWidth={1.5} /><span className="bag-count">0</span>
-          </button>
+          <StorefrontCartDrawer />
         </div>
       </div>
     </header>
