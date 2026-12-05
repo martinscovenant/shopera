@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Search, X } from "lucide-react";
 
@@ -13,12 +13,29 @@ interface CategoryLink {
 export function StorefrontSearchOverlay({ categories }: { categories: CategoryLink[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
   return (
     <>
       <button
         className="icon-button search-action"
         aria-label="Open product search"
         aria-expanded={isOpen}
+        aria-controls="storefront-search-dialog"
         type="button"
         onClick={() => setIsOpen(true)}
       >
@@ -41,6 +58,7 @@ export function StorefrontSearchOverlay({ categories }: { categories: CategoryLi
             />
             <motion.section
               className="storefront-search-dialog"
+              id="storefront-search-dialog"
               role="dialog"
               aria-modal="true"
               aria-labelledby="storefront-search-title"
@@ -48,9 +66,6 @@ export function StorefrontSearchOverlay({ categories }: { categories: CategoryLi
               animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: -16, scale: 0.99, filter: "blur(4px)" }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setIsOpen(false);
-              }}
             >
               <div className="storefront-search-dialog-top">
                 <Link href="/" className="wordmark" onClick={() => setIsOpen(false)}>SHOPERA</Link>
