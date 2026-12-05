@@ -97,4 +97,4 @@ curl -X POST http://localhost:3000/api/cron/expire-checkouts \
 
 ## What this checklist does not authorize
 
-Do not apply migration `0004` to staging or production, add live Paystack keys, register a production webhook, deploy, or enable public sales as part of this local verification.
+Do not apply migrations `0004` or `0005` to staging or production, add live Paystack keys, register a production webhook, deploy, or enable public sales as part of this local verification.
