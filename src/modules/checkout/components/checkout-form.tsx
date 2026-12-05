@@ -1,5 +1,6 @@
-import { estimateNigeriaPaystackFeeMinor } from "@/modules/payments/paystack-fees";
 "use client";
+
+import { estimateNigeriaPaystackFeeMinor } from "@/modules/payments/paystack-fees";
 
 import Link from "next/link";
 import { useMemo, useRef, useState, type FormEvent } from "react";
