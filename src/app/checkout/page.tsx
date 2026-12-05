@@ -1,4 +1,3 @@
-import { estimateNigeriaPaystackFeeMinor } from "@/modules/payments/paystack-fees";
 import Link from "next/link";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
@@ -19,9 +18,6 @@ export default async function CheckoutPage() {
     ? parsedDeliveryFee
     : null;
   const isNigeriaNaira = market?.code === "NG" && market.currencyCode === "NGN";
-  const estimatedPaystackFeeMinor = isNigeriaNaira && deliveryFeeMinor !== null
-    ? estimateNigeriaPaystackFeeMinor(deliveryFeeMinor)
-    : null;
   const checkoutEnabled = Boolean(isNigeriaNaira && env.PAYSTACK_SECRET_KEY && env.PAYSTACK_PASS_FEES_TO_CUSTOMERS && deliveryFeeMinor !== null);
   const unavailableReason = !isNigeriaNaira
     ? "Online checkout is currently enabled for Nigeria and NGN only. Select Nigeria · NGN to continue."
@@ -52,7 +48,6 @@ export default async function CheckoutPage() {
           marketName={market?.name ?? null}
           minorUnit={market?.minorUnit ?? null}
           deliveryFeeMinor={isNigeriaNaira ? deliveryFeeMinor : null}
-          estimatedPaystackFeeMinor={estimatedPaystackFeeMinor}
           checkoutEnabled={checkoutEnabled}
           unavailableReason={unavailableReason}
         />
