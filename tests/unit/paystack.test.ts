@@ -55,6 +55,8 @@ describe("Paystack server adapter", () => {
         reference: "SH-CI-PAYMENT-002",
         status: "success",
         amount: 320000,
+        requested_amount: 320000,
+        fees: 0,
         currency: "NGN",
       },
     }), { status: 200 }));
@@ -64,6 +66,8 @@ describe("Paystack server adapter", () => {
       reference: "SH-CI-PAYMENT-002",
       status: "success",
       amount: 320000,
+      requestedAmount: 320000,
+      fees: 0,
       currency: "NGN",
     });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -79,11 +83,30 @@ describe("Paystack server adapter", () => {
         reference: "SOMEONE-ELSES-REFERENCE",
         status: "success",
         amount: 320000,
+        requested_amount: 320000,
+        fees: 0,
         currency: "NGN",
       },
     }), { status: 200 })));
 
     await expect(adapter.verifyPaystackTransaction("SH-CI-PAYMENT-003"))
+      .rejects.toThrow("Payment verification is temporarily unavailable");
+  });
+
+  it("rejects a gross amount that does not reconcile with requested amount plus fees", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      status: true,
+      data: {
+        reference: "SH-CI-PAYMENT-005",
+        status: "success",
+        amount: 3360407,
+        requested_amount: 3300000,
+        fees: 60406,
+        currency: "NGN",
+      },
+    }), { status: 200 })));
+
+    await expect(adapter.verifyPaystackTransaction("SH-CI-PAYMENT-005"))
       .rejects.toThrow("Payment verification is temporarily unavailable");
   });
 
