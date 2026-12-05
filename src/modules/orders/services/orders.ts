@@ -373,6 +373,8 @@ export async function processPaystackVerification(input: {
   reference: string;
   status: string;
   amount: number;
+  requestedAmount: number;
+  fees: number;
   currency: string;
 }) {
   const client = await pool.connect();
@@ -397,7 +399,9 @@ export async function processPaystackVerification(input: {
     const order = result.rows[0];
     if (order.payment_status === "paid") {
       await client.query("COMMIT");
-      return { found: true, paid: true };
+      return order.status === "refund_required"
+        ? { found: true, paid: false, refundRequired: true }
+        : { found: true, paid: true };
     }
 
     const normalizedStatus = input.status.trim().toLowerCase().slice(0, 40) || "unknown";
@@ -414,19 +418,25 @@ export async function processPaystackVerification(input: {
       return { found: true, paid: false };
     }
 
-    const amountMatches = Number(order.total_minor) === input.amount;
+    const requestedAmountMatches = Number(order.total_minor) === input.requestedAmount;
+    const feeBreakdownMatches = input.fees >= 0 &&
+      input.amount === input.requestedAmount + input.fees;
     const currencyMatches = order.currency_code.trim() === input.currency.trim().toUpperCase();
     const open = order.status === "pending_payment" &&
       new Date(order.checkout_expires_at).getTime() > Date.now();
 
     if (normalizedStatus === "success") {
-      if (amountMatches && currencyMatches && open) {
+      if (requestedAmountMatches && feeBreakdownMatches && currencyMatches && open) {
         await commitOrderInventorySale(client, order.id, input.reference);
         await client.query(
           `UPDATE public.orders
-           SET status = 'paid', payment_status = 'paid', paid_at = now(), updated_at = now()
+           SET status = 'paid', payment_status = 'paid',
+               paystack_requested_amount_minor = $2,
+               paystack_fee_minor = $3,
+               paystack_amount_minor = $4,
+               paid_at = now(), updated_at = now()
            WHERE id = $1`,
-          [order.id],
+          [order.id, input.requestedAmount, input.fees, input.amount],
         );
         await client.query("COMMIT");
         return { found: true, paid: true };
@@ -445,9 +455,12 @@ export async function processPaystackVerification(input: {
       await client.query(
         `UPDATE public.orders
          SET status = 'refund_required', payment_status = 'paid',
+             paystack_requested_amount_minor = $2,
+             paystack_fee_minor = $3,
+             paystack_amount_minor = $4,
              paid_at = COALESCE(paid_at, now()), updated_at = now()
          WHERE id = $1`,
-        [order.id],
+        [order.id, input.requestedAmount, input.fees, input.amount],
       );
       await client.query("COMMIT");
       return { found: true, paid: false, refundRequired: true };
@@ -495,12 +508,18 @@ export async function getOrderForAccessToken(orderNumber: string, accessToken: s
     delivery_state: string;
     delivery_address_line1: string;
     payment_reference: string;
+    paystack_requested_amount_minor: string | null;
+    paystack_fee_minor: string | null;
+    paystack_amount_minor: string | null;
     access_token_hash: string;
   }>(
     `SELECT id, order_number, customer_name, currency_code, minor_unit,
             subtotal_minor::text, delivery_fee_minor::text, total_minor::text,
             status, payment_status, delivery_city, delivery_state,
-            delivery_address_line1, payment_reference, access_token_hash
+            delivery_address_line1, payment_reference,
+            paystack_requested_amount_minor::text,
+            paystack_fee_minor::text, paystack_amount_minor::text,
+            access_token_hash
      FROM public.orders WHERE order_number = $1 LIMIT 1`,
     [orderNumber],
   );
