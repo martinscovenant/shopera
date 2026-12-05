@@ -50,6 +50,9 @@ export const orders = pgTable("orders", {
   subtotalMinor: bigint("subtotal_minor", { mode: "number" }).notNull(),
   deliveryFeeMinor: bigint("delivery_fee_minor", { mode: "number" }).notNull(),
   totalMinor: bigint("total_minor", { mode: "number" }).notNull(),
+  paystackRequestedAmountMinor: bigint("paystack_requested_amount_minor", { mode: "number" }),
+  paystackFeeMinor: bigint("paystack_fee_minor", { mode: "number" }),
+  paystackAmountMinor: bigint("paystack_amount_minor", { mode: "number" }),
   status: orderStatusEnum("status").notNull().default("pending_payment"),
   paymentStatus: orderPaymentStatusEnum("payment_status").notNull().default("pending"),
   paymentProvider: varchar("payment_provider", { length: 32 }).notNull().default("paystack"),
@@ -80,6 +83,8 @@ export const orders = pgTable("orders", {
   check("orders_delivery_fee_nonnegative", sql`${table.deliveryFeeMinor} >= 0`),
   check("orders_total_matches_components", sql`${table.totalMinor} = ${table.subtotalMinor} + ${table.deliveryFeeMinor}`),
   check("orders_minor_unit_range", sql`${table.minorUnit} between 0 and 4`),
+  check("orders_paystack_amounts_nonnegative", sql`(${table.paystackRequestedAmountMinor} IS NULL AND ${table.paystackFeeMinor} IS NULL AND ${table.paystackAmountMinor} IS NULL) OR (${table.paystackRequestedAmountMinor} IS NOT NULL AND ${table.paystackFeeMinor} IS NOT NULL AND ${table.paystackAmountMinor} IS NOT NULL AND ${table.paystackRequestedAmountMinor} >= 0 AND ${table.paystackFeeMinor} >= 0 AND ${table.paystackAmountMinor} >= 0)`),
+  check("orders_paystack_amounts_reconcile", sql`${table.paystackAmountMinor} IS NULL OR ${table.paystackAmountMinor} = ${table.paystackRequestedAmountMinor} + ${table.paystackFeeMinor}`),
 ]);
 
 export const orderItems = pgTable("order_items", {
