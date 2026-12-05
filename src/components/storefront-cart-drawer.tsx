@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { StorefrontImage } from "@/components/storefront-image";
 import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
@@ -165,10 +165,10 @@ export function StorefrontCartDrawer() {
                         </div>
                       ))}
                     </div>
-                    <p>Prices are saved in the market and currency selected when each item was added. Stock is not reserved in the bag.</p>
-                    <button type="button" className="storefront-cart-checkout" disabled>
-                      Checkout coming in a later release
-                    </button>
+                    <p>Prices are saved in the market and currency selected when each item was added. Stock is reserved for 20 minutes after you continue to secure payment.</p>
+                    <Link href="/checkout" className="storefront-cart-checkout" onClick={closeCart}>
+                      Continue to checkout <ArrowRight size={15} />
+                    </Link>
                     <Link href="/shop" className="storefront-cart-continue" onClick={closeCart}>Continue shopping</Link>
                   </footer>
                 </>
