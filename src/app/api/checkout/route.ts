@@ -31,6 +31,11 @@ export async function POST(request: Request) {
     if (!env.PAYSTACK_SECRET_KEY) {
       return NextResponse.json({ error: "Online payment is not configured in this environment yet." }, { status: 503 });
     }
+    if (!env.PAYSTACK_PASS_FEES_TO_CUSTOMERS) {
+      return NextResponse.json({
+        error: "Customer-paid Paystack fees are not confirmed for this environment. Checkout is disabled to avoid an unexpected merchant-paid fee.",
+      }, { status: 503 });
+    }
     const marketState = await storefront.getStorefrontMarketState();
     const market = marketState.selected;
     if (!market || market.code !== parsed.data.marketCode ||
