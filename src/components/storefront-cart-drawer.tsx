@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { StorefrontImage } from "@/components/storefront-image";
@@ -17,6 +18,22 @@ export function StorefrontCartDrawer() {
     updateQuantity,
     removeItem,
   } = useStorefrontCart();
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeCart();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, closeCart]);
 
   const subtotalGroups = new Map<string, {
     marketName: string;
@@ -42,6 +59,7 @@ export function StorefrontCartDrawer() {
         className="icon-button bag-action storefront-cart-trigger"
         aria-label={`Open shopping bag, ${totalQuantity} items`}
         aria-expanded={isOpen}
+        aria-controls="storefront-cart-drawer"
         type="button"
         onClick={openCart}
       >
@@ -73,6 +91,7 @@ export function StorefrontCartDrawer() {
             />
             <motion.aside
               className="storefront-cart-drawer"
+              id="storefront-cart-drawer"
               role="dialog"
               aria-modal="true"
               aria-labelledby="storefront-cart-title"
@@ -80,9 +99,6 @@ export function StorefrontCartDrawer() {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") closeCart();
-              }}
             >
               <header className="storefront-cart-header">
                 <div>
