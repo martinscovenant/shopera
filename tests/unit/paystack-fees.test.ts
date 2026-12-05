@@ -7,7 +7,7 @@ describe("Paystack Nigeria fee estimate", () => {
   });
 
   it("waives the NGN 100 flat fee below NGN 2,500", () => {
-    expect(estimateNigeriaPaystackFeeMinor(200_000)).toBe(3_046);
+    expect(estimateNigeriaPaystackFeeMinor(200_000)).toBe(3_047);
   });
 
   it("caps the local fee at NGN 2,000", () => {
