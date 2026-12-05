@@ -86,9 +86,9 @@ export async function verifyPaystackTransaction(reference: string): Promise<Pays
   if (!response.ok || !result.status || !data ||
       data.reference !== reference ||
       typeof data.status !== "string" ||
-      !Number.isSafeInteger(data.amount) || data.amount < 0 ||
-      !Number.isSafeInteger(data.requested_amount) || data.requested_amount < 0 ||
-      !Number.isSafeInteger(data.fees) || data.fees < 0 ||
+      typeof data.amount !== "number" || !Number.isSafeInteger(data.amount) || data.amount < 0 ||
+      typeof data.requested_amount !== "number" || !Number.isSafeInteger(data.requested_amount) || data.requested_amount < 0 ||
+      typeof data.fees !== "number" || !Number.isSafeInteger(data.fees) || data.fees < 0 ||
       data.amount !== (data.requested_amount as number) + (data.fees as number) ||
       typeof data.currency !== "string") {
     throw new Error("Payment verification is temporarily unavailable. The order remains unconfirmed.");
