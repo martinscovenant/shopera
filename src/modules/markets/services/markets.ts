@@ -265,3 +265,97 @@ export async function resolveActiveMarketForCountry(countryIso2: string) {
 
   return matches[0] ?? null;
 }
+
+export interface StorefrontMarketCurrencyOption {
+  code: string;
+  name: string;
+  minorUnit: number;
+}
+
+export interface StorefrontMarketOption {
+  id: string;
+  code: string;
+  name: string;
+  defaultCurrencyCode: string;
+  currencies: StorefrontMarketCurrencyOption[];
+}
+
+export interface StorefrontMarketSelection {
+  id: string;
+  code: string;
+  name: string;
+  defaultCurrencyCode: string;
+  currencyCode: string;
+  currencyName: string;
+  minorUnit: number;
+}
+
+export async function listStorefrontMarketOptions(): Promise<StorefrontMarketOption[]> {
+  const rows = await db.select({
+    id: markets.id,
+    code: markets.code,
+    name: markets.name,
+    defaultCurrencyCode: markets.defaultCurrencyCode,
+    currencyCode: currencies.code,
+    currencyName: currencies.name,
+    minorUnit: currencies.minorUnit,
+  })
+    .from(markets)
+    .innerJoin(marketCurrencies, eq(marketCurrencies.marketId, markets.id))
+    .innerJoin(currencies, eq(currencies.code, marketCurrencies.currencyCode))
+    .where(and(
+      eq(markets.isActive, true),
+      eq(marketCurrencies.isEnabled, true),
+      eq(currencies.isActive, true),
+    ))
+    .orderBy(asc(markets.name), asc(currencies.code));
+
+  const grouped = new Map<string, StorefrontMarketOption>();
+  for (const row of rows) {
+    const option = grouped.get(row.id) ?? {
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      defaultCurrencyCode: row.defaultCurrencyCode.trim(),
+      currencies: [],
+    };
+    option.currencies.push({
+      code: row.currencyCode.trim(),
+      name: row.currencyName,
+      minorUnit: row.minorUnit,
+    });
+    grouped.set(row.id, option);
+  }
+
+  return [...grouped.values()];
+}
+
+export function selectStorefrontMarket(
+  options: StorefrontMarketOption[],
+  requestedMarketCode?: string | null,
+  requestedCurrencyCode?: string | null,
+): StorefrontMarketSelection | null {
+  if (options.length === 0) return null;
+
+  const normalizedMarketCode = requestedMarketCode?.trim().toUpperCase();
+  const market = options.find((option) => option.code.toUpperCase() === normalizedMarketCode)
+    ?? options.find((option) => option.code.toUpperCase() === "NG")
+    ?? options[0];
+
+  const normalizedCurrencyCode = requestedCurrencyCode?.trim().toUpperCase();
+  const currency = market.currencies.find((item) => item.code.toUpperCase() === normalizedCurrencyCode)
+    ?? market.currencies.find((item) => item.code === market.defaultCurrencyCode)
+    ?? market.currencies[0];
+
+  if (!currency) return null;
+
+  return {
+    id: market.id,
+    code: market.code,
+    name: market.name,
+    defaultCurrencyCode: market.defaultCurrencyCode,
+    currencyCode: currency.code,
+    currencyName: currency.name,
+    minorUnit: currency.minorUnit,
+  };
+}
