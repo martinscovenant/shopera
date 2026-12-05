@@ -91,7 +91,15 @@ export default async function OrderPage({ params, searchParams }: Props) {
             <div className="order-total-lines">
               <div><span>Subtotal</span><strong>{formatMinorUnits(Number(order.subtotal_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
               <div><span>Delivery</span><strong>{formatMinorUnits(Number(order.delivery_fee_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
-              <div className="order-grand-total"><span>Total</span><strong>{formatMinorUnits(Number(order.total_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
+              <div><span>Shopera order total</span><strong>{formatMinorUnits(Number(order.total_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
+              {order.paystack_fee_minor !== null && order.paystack_amount_minor !== null ? (
+                <>
+                  <div><span>Paystack processing fee</span><strong>{formatMinorUnits(Number(order.paystack_fee_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
+                  <div className="order-grand-total"><span>Amount paid</span><strong>{formatMinorUnits(Number(order.paystack_amount_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
+                </>
+              ) : (
+                <div className="order-grand-total"><span>Total</span><strong>{formatMinorUnits(Number(order.total_minor), order.currency_code.trim(), order.minor_unit)}</strong></div>
+              )}
             </div>
           </section>
 
