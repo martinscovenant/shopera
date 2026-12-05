@@ -1,3 +1,4 @@
+import { estimateNigeriaPaystackFeeMinor } from "@/modules/payments/paystack-fees";
 import Link from "next/link";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
@@ -18,12 +19,17 @@ export default async function CheckoutPage() {
     ? parsedDeliveryFee
     : null;
   const isNigeriaNaira = market?.code === "NG" && market.currencyCode === "NGN";
-  const checkoutEnabled = Boolean(isNigeriaNaira && env.PAYSTACK_SECRET_KEY && deliveryFeeMinor !== null);
+  const estimatedPaystackFeeMinor = isNigeriaNaira && deliveryFeeMinor !== null
+    ? estimateNigeriaPaystackFeeMinor(deliveryFeeMinor)
+    : null;
+  const checkoutEnabled = Boolean(isNigeriaNaira && env.PAYSTACK_SECRET_KEY && env.PAYSTACK_PASS_FEES_TO_CUSTOMERS && deliveryFeeMinor !== null);
   const unavailableReason = !isNigeriaNaira
     ? "Online checkout is currently enabled for Nigeria and NGN only. Select Nigeria · NGN to continue."
     : !env.PAYSTACK_SECRET_KEY
       ? "Secure payment is not configured in this environment yet. Checkout will open after Paystack test credentials are configured."
-      : deliveryFeeMinor === null
+      : !env.PAYSTACK_PASS_FEES_TO_CUSTOMERS
+        ? "Customer-paid Paystack fees are not confirmed for this Shopera environment. Enable Pass fees to customers in Paystack Settings > Preferences, then set PAYSTACK_PASS_FEES_TO_CUSTOMERS=true locally."
+        : deliveryFeeMinor === null
         ? "The Nigeria delivery fee has not been configured in this environment yet."
         : null;
 
@@ -46,6 +52,7 @@ export default async function CheckoutPage() {
           marketName={market?.name ?? null}
           minorUnit={market?.minorUnit ?? null}
           deliveryFeeMinor={isNigeriaNaira ? deliveryFeeMinor : null}
+          estimatedPaystackFeeMinor={estimatedPaystackFeeMinor}
           checkoutEnabled={checkoutEnabled}
           unavailableReason={unavailableReason}
         />
