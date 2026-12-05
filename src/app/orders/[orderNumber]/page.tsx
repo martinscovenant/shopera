@@ -7,7 +7,7 @@ import { StorefrontFooter } from "@/components/storefront-footer";
 import { StorefrontImage } from "@/components/storefront-image";
 import { OrderCartCleanup } from "@/modules/checkout/components/order-cart-cleanup";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
-import { getOrderForAccessToken, orderAccessCookie } from "@/modules/orders/services/orders";
+import { getOrderForAccessToken, checkoutAccessCookie } from "@/modules/orders/services/orders";
 
 interface Props {
   params: Promise<{ orderNumber: string }>;
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function OrderPage({ params, searchParams }: Props) {
   const [{ orderNumber }, query, cookieJar] = await Promise.all([params, searchParams, cookies()]);
   if (!/^[A-Z0-9-]{8,32}$/.test(orderNumber)) notFound();
-  const accessToken = cookieJar.get(orderAccessCookie.name(orderNumber))?.value;
+  const accessToken = cookieJar.get(checkoutAccessCookie.name(orderNumber))?.value;
   if (!accessToken) notFound();
   const order = await getOrderForAccessToken(orderNumber, accessToken);
   if (!order) notFound();

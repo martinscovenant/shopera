@@ -6,7 +6,6 @@ import {
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
-import type { PoolClient } from "pg";
 import { pool } from "@/shared/database/client";
 import { env } from "@/shared/config/env";
 import type { CheckoutRequest } from "@/modules/checkout/validation/checkout";
