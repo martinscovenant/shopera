@@ -4,6 +4,7 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
+  const { verifyPaystackWebhookSignature } = await import("@/modules/payments/paystack");
   const signature = request.headers.get("x-paystack-signature")
     || request.headers.get("paystack-signature");
   if (!verifyPaystackWebhookSignature(rawBody, signature)) {
