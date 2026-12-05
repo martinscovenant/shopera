@@ -14,6 +14,7 @@ interface Props {
   marketName: string | null;
   minorUnit: number | null;
   deliveryFeeMinor: number | null;
+  estimatedPaystackFeeMinor: number | null;
   checkoutEnabled: boolean;
   unavailableReason: string | null;
 }
@@ -31,10 +32,13 @@ export function CheckoutForm(props: Props) {
     [items],
   );
   const totalMinor = props.deliveryFeeMinor === null ? null : subtotalMinor + props.deliveryFeeMinor;
+  const estimatedPaymentTotalMinor = totalMinor === null || props.estimatedPaystackFeeMinor === null
+    ? null
+    : totalMinor + props.estimatedPaystackFeeMinor;
   const currency = props.currencyCode ?? "NGN";
   const minorUnit = props.minorUnit ?? 2;
   const canSubmit = props.checkoutEnabled && items.length > 0 && marketMatches &&
-    props.deliveryFeeMinor !== null && !submitting;
+    props.deliveryFeeMinor !== null && props.estimatedPaystackFeeMinor !== null && !submitting;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -159,9 +163,10 @@ export function CheckoutForm(props: Props) {
         <div className="checkout-total-lines">
           <div><span>Subtotal</span><strong>{formatMinorUnits(subtotalMinor, currency, minorUnit)}</strong></div>
           <div><span>Delivery</span><strong>{props.deliveryFeeMinor === null ? "Not configured" : props.deliveryFeeMinor === 0 ? "Free" : formatMinorUnits(props.deliveryFeeMinor, currency, minorUnit)}</strong></div>
-          <div className="checkout-grand-total"><span>Total</span><strong>{totalMinor === null ? "—" : formatMinorUnits(totalMinor, currency, minorUnit)}</strong></div>
+          <div><span>Paystack processing fee <em>(estimated)</em></span><strong>{props.estimatedPaystackFeeMinor === null ? "Not configured" : formatMinorUnits(props.estimatedPaystackFeeMinor, currency, minorUnit)}</strong></div>
+          <div className="checkout-grand-total"><span>Estimated payment total</span><strong>{estimatedPaymentTotalMinor === null ? "—" : formatMinorUnits(estimatedPaymentTotalMinor, currency, minorUnit)}</strong></div>
         </div>
-        <p className="checkout-summary-footnote">Prices and available stock are checked again on the server before a payment session is created. Your items are reserved for 20 minutes while payment is pending.</p>
+        <p className="checkout-summary-footnote">Paystack adds its processing fee to your order. The estimate uses local Nigerian NGN pricing; the exact fee and final amount depend on your payment method and card country and are shown by Paystack before you authorise payment. Stock is reserved for 20 minutes while payment is pending.</p>
         <Link href="/shop" className="checkout-back-link">Continue shopping</Link>
       </aside>
     </motion.div>
