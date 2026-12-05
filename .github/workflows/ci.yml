@@ -9,6 +9,26 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: shopera
+          POSTGRES_PASSWORD: shopera
+          POSTGRES_DB: shopera_test_checkout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U shopera -d shopera_test_checkout"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://shopera:shopera@127.0.0.1:5432/shopera_test_checkout
+      SESSION_SECRET: ci-only-shopera-session-secret-value-not-for-any-real-environment
+      SHOPERA_DEFAULT_DELIVERY_FEE_NGN_MINOR: "300000"
+      PAYSTACK_SECRET_KEY: sk_test_ci_placeholder_not_a_real_paystack_key
+      APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,5 +38,10 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run test
+      - name: Apply migrations to disposable CI PostgreSQL
+        run: npm run db:migrate
+      - name: Run unit and PostgreSQL integration tests
+        env:
+          SHOPERA_RUN_CHECKOUT_INTEGRATION: "1"
+        run: npm run test
       - run: npm run build

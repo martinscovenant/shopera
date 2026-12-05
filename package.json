@@ -23,7 +23,8 @@
     "test:market-integration": "vitest run tests/integration/markets.integration.test.ts",
     "db:retire-e2e-fixtures": "node scripts/retire-local-e2e-fixtures.mjs",
     "db:seed-first-product": "node scripts/seed-first-storefront-product.mjs",
-    "db:seed-outerwear-set": "node scripts/seed-outerwear-sample-set.mjs"
+    "db:seed-outerwear-set": "node scripts/seed-outerwear-sample-set.mjs",
+    "test:checkout-integration": "SHOPERA_RUN_CHECKOUT_INTEGRATION=1 vitest run tests/integration/checkout.integration.test.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.3",
