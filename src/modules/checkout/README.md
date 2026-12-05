@@ -9,4 +9,5 @@ Owns cart validation, delivery details, order submission orchestration and the c
 - Order creation, order-line snapshots and stock reservation are committed atomically.
 - Pending payment reservations expire after 20 minutes. Configure CRON_SECRET and periodically call POST /api/cron/expire-checkouts with an Authorization: Bearer header to release abandoned reservations.
 - Paystack credentials are required before the checkout action is enabled. The webhook endpoint is /api/payments/paystack/webhook.
+- A late or mismatched successful payment is flagged as `refund_required`; the system never fulfils an order using an expired reservation.
 - Staging and production credentials, delivery pricing, webhook registration and database migration must be configured and reviewed separately before launch.

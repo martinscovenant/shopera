@@ -419,27 +419,46 @@ export async function processPaystackVerification(input: {
     const open = order.status === "pending_payment" &&
       new Date(order.checkout_expires_at).getTime() > Date.now();
 
-    if (normalizedStatus === "success" && amountMatches && currencyMatches && open) {
-      await commitOrderInventorySale(client, order.id, input.reference);
-      await client.query(
-        `UPDATE public.orders
-         SET status = 'paid', payment_status = 'paid', paid_at = now(), updated_at = now()
-         WHERE id = $1`,
-        [order.id],
-      );
-      await client.query("COMMIT");
-      return { found: true, paid: true };
-    }
+    if (normalizedStatus === "success") {
+      if (amountMatches && currencyMatches && open) {
+        await commitOrderInventorySale(client, order.id, input.reference);
+        await client.query(
+          `UPDATE public.orders
+           SET status = 'paid', payment_status = 'paid', paid_at = now(), updated_at = now()
+           WHERE id = $1`,
+          [order.id],
+        );
+        await client.query("COMMIT");
+        return { found: true, paid: true };
+      }
 
-    if (normalizedStatus === "success" ||
-        ["failed", "abandoned", "reversed"].includes(normalizedStatus)) {
+      // Funds were received, but the order can no longer be safely fulfilled
+      // (expired/released reservation or unexpected amount/currency). Flag for
+      // an operator to reconcile/refund; never sell unreserved stock.
       if (order.status === "pending_payment") {
         await releaseOrderInventoryReservations(
           client,
           order.id,
-          normalizedStatus === "success"
-            ? "Payment verification failed or checkout reservation expired"
-            : "Paystack payment was not successful",
+          "Payment succeeded but the order requires manual refund reconciliation",
+        );
+      }
+      await client.query(
+        `UPDATE public.orders
+         SET status = 'refund_required', payment_status = 'paid',
+             paid_at = COALESCE(paid_at, now()), updated_at = now()
+         WHERE id = $1`,
+        [order.id],
+      );
+      await client.query("COMMIT");
+      return { found: true, paid: false, refundRequired: true };
+    }
+
+    if (["failed", "abandoned", "reversed"].includes(normalizedStatus)) {
+      if (order.status === "pending_payment") {
+        await releaseOrderInventoryReservations(
+          client,
+          order.id,
+          "Paystack payment was not successful",
         );
         await client.query(
           `UPDATE public.orders

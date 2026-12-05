@@ -1,14 +1,5 @@
 import { NextResponse } from "next/server";
 import { checkoutRequestSchema } from "@/modules/checkout/validation/checkout";
-import {
-  createAndReserveCheckoutOrder,
-  checkoutAccessCookie,
-  savePaymentAuthorizationUrl,
-  releasePendingOrder,
-} from "@/modules/orders/services/orders";
-import { initializePaystackTransaction } from "@/modules/payments/paystack";
-import { getStorefrontMarketState } from "@/shared/storefront/market-context";
-import { env } from "@/shared/config/env";
 
 export const runtime = "nodejs";
 
@@ -30,12 +21,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Some checkout details are missing or invalid." }, { status: 400 });
   }
 
-  if (!env.PAYSTACK_SECRET_KEY) {
-    return NextResponse.json({ error: "Online payment is not configured in this environment yet." }, { status: 503 });
-  }
-
   try {
-    const marketState = await getStorefrontMarketState();
+    const [{ env }, orders, payments, storefront] = await Promise.all([
+      import("@/shared/config/env"),
+      import("@/modules/orders/services/orders"),
+      import("@/modules/payments/paystack"),
+      import("@/shared/storefront/market-context"),
+    ]);
+    if (!env.PAYSTACK_SECRET_KEY) {
+      return NextResponse.json({ error: "Online payment is not configured in this environment yet." }, { status: 503 });
+    }
+    const marketState = await storefront.getStorefrontMarketState();
     const market = marketState.selected;
     if (!market || market.code !== parsed.data.marketCode ||
         market.currencyCode !== parsed.data.currencyCode) {
@@ -44,7 +40,7 @@ export async function POST(request: Request) {
       }, { status: 409 });
     }
 
-    const order = await createAndReserveCheckoutOrder(parsed.data, market);
+    const order = await orders.createAndReserveCheckoutOrder(parsed.data, market);
     let authorizationUrl = order.authorizationUrl;
 
     if (order.existing && !authorizationUrl) {
@@ -55,7 +51,7 @@ export async function POST(request: Request) {
 
     if (!authorizationUrl) {
       try {
-        authorizationUrl = await initializePaystackTransaction({
+        authorizationUrl = await payments.initializePaystackTransaction({
           email: parsed.data.customer.email,
           amountMinor: order.totalMinor,
           currency: order.currencyCode,
@@ -63,9 +59,9 @@ export async function POST(request: Request) {
           callbackUrl: `${env.APP_URL.replace(/\/$/, "")}/api/payments/paystack/callback`,
           orderNumber: order.orderNumber,
         });
-        await savePaymentAuthorizationUrl(order.id, authorizationUrl);
+        await orders.savePaymentAuthorizationUrl(order.id, authorizationUrl);
       } catch (error) {
-        await releasePendingOrder(order.id, "Paystack transaction initialization failed");
+        await orders.releasePendingOrder(order.id, "Paystack transaction initialization failed");
         throw error;
       }
     }
@@ -74,12 +70,12 @@ export async function POST(request: Request) {
       authorizationUrl,
       orderNumber: order.orderNumber,
     });
-    response.cookies.set(checkoutAccessCookie.name(order.orderNumber), order.accessToken, {
+    response.cookies.set(orders.checkoutAccessCookie.name(order.orderNumber), order.accessToken, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
       sameSite: "lax",
       path: `/orders/${order.orderNumber}`,
-      maxAge: checkoutAccessCookie.maxAgeSeconds,
+      maxAge: orders.checkoutAccessCookie.maxAgeSeconds,
     });
     return response;
   } catch (error) {

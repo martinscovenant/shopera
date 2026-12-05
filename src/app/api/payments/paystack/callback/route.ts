@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import { findOrderByPaymentReference, processPaystackVerification } from "@/modules/orders/services/orders";
-import { verifyPaystackTransaction } from "@/modules/payments/paystack";
 
 export const runtime = "nodejs";
 
@@ -11,6 +9,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/checkout?payment=reference-missing", request.url), 303);
   }
 
+  const [{ findOrderByPaymentReference, processPaystackVerification }, { verifyPaystackTransaction }] = await Promise.all([
+    import("@/modules/orders/services/orders"),
+    import("@/modules/payments/paystack"),
+  ]);
   const order = await findOrderByPaymentReference(reference);
   if (!order) {
     return NextResponse.redirect(new URL("/checkout?payment=order-not-found", request.url), 303);

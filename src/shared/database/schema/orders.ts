@@ -22,6 +22,7 @@ import { stockLocations } from "./inventory";
 export const orderStatusEnum = pgEnum("order_status", [
   "pending_payment",
   "payment_failed",
+  "refund_required",
   "paid",
   "processing",
   "shipped",

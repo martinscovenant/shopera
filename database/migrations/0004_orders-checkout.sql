@@ -1,5 +1,5 @@
 CREATE TYPE public.order_status AS ENUM (
-  'pending_payment', 'payment_failed', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'
+  'pending_payment', 'payment_failed', 'refund_required', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'
 );
 --> statement-breakpoint
 CREATE TYPE public.order_payment_status AS ENUM ('pending', 'paid', 'failed', 'refunded');

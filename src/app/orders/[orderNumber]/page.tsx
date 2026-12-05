@@ -7,7 +7,6 @@ import { StorefrontFooter } from "@/components/storefront-footer";
 import { StorefrontImage } from "@/components/storefront-image";
 import { OrderCartCleanup } from "@/modules/checkout/components/order-cart-cleanup";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
-import { getOrderForAccessToken, checkoutAccessCookie } from "@/modules/orders/services/orders";
 
 interface Props {
   params: Promise<{ orderNumber: string }>;
@@ -17,46 +16,56 @@ interface Props {
 export const dynamic = "force-dynamic";
 
 export default async function OrderPage({ params, searchParams }: Props) {
-  const [{ orderNumber }, query, cookieJar] = await Promise.all([params, searchParams, cookies()]);
+  const [{ orderNumber }, query, cookieJar, orderServices] = await Promise.all([
+    params,
+    searchParams,
+    cookies(),
+    import("@/modules/orders/services/orders"),
+  ]);
   if (!/^[A-Z0-9-]{8,32}$/.test(orderNumber)) notFound();
-  const accessToken = cookieJar.get(checkoutAccessCookie.name(orderNumber))?.value;
+  const accessToken = cookieJar.get(orderServices.checkoutAccessCookie.name(orderNumber))?.value;
   if (!accessToken) notFound();
-  const order = await getOrderForAccessToken(orderNumber, accessToken);
+  const order = await orderServices.getOrderForAccessToken(orderNumber, accessToken);
   if (!order) notFound();
 
-  const isPaid = order.payment_status === "paid";
+  const refundRequired = order.status === "refund_required";
+  const isPaid = order.payment_status === "paid" && !refundRequired;
   const isFailed = order.payment_status === "failed";
   const verificationPending = query.payment === "verification-pending";
   const statusTitle = isPaid
     ? "Your order is confirmed."
-    : isFailed
-      ? "Payment was not completed."
-      : "We are confirming your payment.";
+    : refundRequired
+      ? "Payment received; review required."
+      : isFailed
+        ? "Payment was not completed."
+        : "We are confirming your payment.";
   const statusDescription = isPaid
     ? "Your payment has been verified and your stock reservation has been committed."
-    : isFailed
-      ? "No order has been confirmed. Any stock reserved for this checkout has been released."
-      : verificationPending
-        ? "Paystack verification is taking longer than expected. Check the payment status again shortly; your order is not yet confirmed."
-        : "Your payment is still pending. This page will show the confirmed status after Paystack verification.";
+    : refundRequired
+      ? "Paystack confirmed receipt, but the reservation expired or payment details did not match. This order is not being fulfilled automatically and requires support review."
+      : isFailed
+        ? "No order has been confirmed. Any stock reserved for this checkout has been released."
+        : verificationPending
+          ? "Paystack verification is taking longer than expected. Check the payment status again shortly; your order is not yet confirmed."
+          : "Your payment is still pending. This page will show the confirmed status after Paystack verification.";
 
   return (
     <>
-      <OrderCartCleanup paid={isPaid} />
+      <OrderCartCleanup paid={order.payment_status === "paid"} />
       <div className="announcement-bar">A considered collection, selected for you <span>—</span> Discover Shopera</div>
       <StorefrontHeader returnTo="/shop" />
       <main className="order-page">
         <section className="order-status-panel">
           <span className="order-status-icon">
-            {isPaid ? <CheckCircle2 size={27} /> : isFailed ? <PackageCheck size={27} /> : <Clock3 size={27} />}
+            {isPaid ? <CheckCircle2 size={27} /> : isFailed || refundRequired ? <PackageCheck size={27} /> : <Clock3 size={27} />}
           </span>
           <p className="eyebrow"><span className="eyebrow-line" /> ORDER {order.order_number}</p>
           <h1>{statusTitle}</h1>
           <p>{statusDescription}</p>
-          <span className={`order-status-pill ${isPaid ? "is-paid" : isFailed ? "is-failed" : "is-pending"}`}>
+          <span className={`order-status-pill ${isPaid ? "is-paid" : isFailed || refundRequired ? "is-failed" : "is-pending"}`}>
             {order.status.replaceAll("_", " ")}
           </span>
-          {!isPaid && !isFailed ? (
+          {order.payment_status === "pending" ? (
             <Link href={`/api/payments/paystack/callback?reference=${encodeURIComponent(order.payment_reference)}`} className="order-check-payment">
               Check payment status
             </Link>

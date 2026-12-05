@@ -2,12 +2,14 @@ import Link from "next/link";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
 import { CheckoutForm } from "@/modules/checkout/components/checkout-form";
-import { getStorefrontMarketState } from "@/shared/storefront/market-context";
-import { env } from "@/shared/config/env";
 
 export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage() {
+  const [{ env }, { getStorefrontMarketState }] = await Promise.all([
+    import("@/shared/config/env"),
+    import("@/shared/storefront/market-context"),
+  ]);
   const marketState = await getStorefrontMarketState();
   const market = marketState.selected;
   const rawDeliveryFee = env.SHOPERA_DEFAULT_DELIVERY_FEE_NGN_MINOR;

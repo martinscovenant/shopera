@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { expirePendingCheckouts } from "@/modules/orders/services/orders";
-import { env } from "@/shared/config/env";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const { env } = await import("@/shared/config/env");
   if (!env.CRON_SECRET) {
     return NextResponse.json({ error: "Checkout expiry job is not configured." }, { status: 503 });
   }
@@ -14,6 +13,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { expirePendingCheckouts } = await import("@/modules/orders/services/orders");
     const expired = await expirePendingCheckouts();
     return NextResponse.json({ expired });
   } catch {

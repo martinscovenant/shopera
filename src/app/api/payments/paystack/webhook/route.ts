@@ -1,9 +1,4 @@
 import { NextResponse } from "next/server";
-import { processPaystackVerification } from "@/modules/orders/services/orders";
-import {
-  verifyPaystackTransaction,
-  verifyPaystackWebhookSignature,
-} from "@/modules/payments/paystack";
 
 export const runtime = "nodejs";
 
@@ -31,6 +26,10 @@ export async function POST(request: Request) {
   }
 
   try {
+    const [{ verifyPaystackTransaction }, { processPaystackVerification }] = await Promise.all([
+      import("@/modules/payments/paystack"),
+      import("@/modules/orders/services/orders"),
+    ]);
     // Never trust a webhook body alone. Verify the transaction directly with Paystack.
     const verification = await verifyPaystackTransaction(reference);
     await processPaystackVerification(verification);
