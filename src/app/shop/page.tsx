@@ -1,4 +1,5 @@
 import { StorefrontListingPage } from "@/components/storefront-listing-page";
+import { normalizeStorefrontSort } from "@/modules/catalogue/utils/storefront-sort";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 interface Props {
@@ -16,10 +17,17 @@ export default async function ShopPage({ searchParams }: Props) {
     await import("@/modules/catalogue/services/storefront");
   const categories = await listStorefrontCategories(marketState.selected);
   const searchTerm = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const sort = normalizeStorefrontSort(params.sort);
   const products = await listStorefrontProducts({
     market: marketState.selected,
     searchTerm,
+    sort,
   });
+
+  const query = new URLSearchParams();
+  if (searchTerm) query.set("q", searchTerm);
+  if (sort !== "newest") query.set("sort", sort);
+  const returnTo = query.size > 0 ? `/shop?${query.toString()}` : "/shop";
 
   return (
     <StorefrontListingPage
@@ -31,7 +39,8 @@ export default async function ShopPage({ searchParams }: Props) {
       categories={categories}
       market={marketState.selected}
       searchTerm={searchTerm}
-      returnTo={searchTerm ? `/shop?q=${encodeURIComponent(searchTerm)}` : "/shop"}
+      sort={sort}
+      returnTo={returnTo}
     />
   );
 }

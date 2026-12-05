@@ -3,6 +3,8 @@ import { Search } from "lucide-react";
 import { StorefrontHeader } from "@/components/storefront-header";
 import { StorefrontFooter } from "@/components/storefront-footer";
 import { StorefrontProductCardView } from "@/components/storefront-product-card";
+import { StorefrontCategoryNav } from "@/components/storefront-category-nav";
+import { StorefrontSortControl, type StorefrontSort } from "@/components/storefront-sort-control";
 import type {
   StorefrontCategory,
   StorefrontProductCard,
@@ -17,6 +19,7 @@ interface Props {
   market: StorefrontMarketSelection | null;
   activeCategorySlug?: string;
   searchTerm?: string;
+  sort?: StorefrontSort;
   returnTo: string;
 }
 
@@ -28,8 +31,11 @@ export function StorefrontListingPage({
   market,
   activeCategorySlug,
   searchTerm = "",
+  sort = "newest",
   returnTo,
 }: Props) {
+  const sortAction = activeCategorySlug ? `/category/${activeCategorySlug}` : "/shop";
+
   return (
     <>
       <div className="announcement-bar">A considered collection, selected for you <span>—</span> Discover Shopera</div>
@@ -50,23 +56,12 @@ export function StorefrontListingPage({
           </form>
         </section>
         <div className="storefront-listing-context">
-          <nav className="storefront-category-nav" aria-label="Shop categories">
-            <Link href="/shop" aria-current={!activeCategorySlug ? "page" : undefined}>All pieces</Link>
-            {categories.map((category) => (
-              <Link
-                href={`/category/${category.slug}`}
-                key={category.id}
-                aria-current={activeCategorySlug === category.slug ? "page" : undefined}
-              >
-                {category.name}
-              </Link>
-            ))}
-          </nav>
+          <StorefrontCategoryNav categories={categories} activeCategorySlug={activeCategorySlug} />
           <p>{market ? `Shopping in ${market.name} · ${market.currencyCode}` : "Market pricing is not available yet"}</p>
         </div>
         <div className="storefront-results-heading">
           <span>{products.length} {products.length === 1 ? "piece" : "pieces"}</span>
-          <span>Thoughtfully selected</span>
+          <StorefrontSortControl action={sortAction} value={sort} searchTerm={searchTerm} />
         </div>
         {products.length > 0 ? (
           <div className="storefront-product-grid">

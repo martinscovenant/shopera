@@ -1,19 +1,23 @@
 import { notFound } from "next/navigation";
 import { StorefrontListingPage } from "@/components/storefront-listing-page";
+import { normalizeStorefrontSort } from "@/modules/catalogue/utils/storefront-sort";
 import { getStorefrontMarketState } from "@/shared/storefront/market-context";
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ sort?: string }>;
 }
 
 export const dynamic = "force-dynamic";
 
-export default async function CategoryPage({ params }: Props) {
-  const { slug } = await params;
-  const [storefront, marketState] = await Promise.all([
-    import("@/modules/catalogue/services/storefront"),
+export default async function CategoryPage({ params, searchParams }: Props) {
+  const [{ slug }, query, marketState] = await Promise.all([
+    params,
+    searchParams,
     getStorefrontMarketState(),
   ]);
+  const sort = normalizeStorefrontSort(query.sort);
+  const storefront = await import("@/modules/catalogue/services/storefront");
   const [category, categories] = await Promise.all([
     storefront.getStorefrontCategoryBySlug(slug, marketState.selected),
     storefront.listStorefrontCategories(marketState.selected),
@@ -24,7 +28,11 @@ export default async function CategoryPage({ params }: Props) {
   const products = await storefront.listStorefrontProducts({
     market: marketState.selected,
     categorySlug: category.slug,
+    sort,
   });
+  const returnTo = sort === "newest"
+    ? `/category/${category.slug}`
+    : `/category/${category.slug}?sort=${sort}`;
 
   return (
     <StorefrontListingPage
@@ -34,7 +42,8 @@ export default async function CategoryPage({ params }: Props) {
       categories={categories}
       market={marketState.selected}
       activeCategorySlug={category.slug}
-      returnTo={`/category/${category.slug}`}
+      sort={sort}
+      returnTo={returnTo}
     />
   );
 }

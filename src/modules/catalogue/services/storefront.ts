@@ -18,6 +18,7 @@ import {
   isStorefrontProductReady,
   summarizeStorefrontPrices,
 } from "../utils/storefront-price";
+import { sortStorefrontProducts, type StorefrontSort } from "../utils/storefront-sort";
 
 export interface StorefrontCategory {
   id: string;
@@ -173,6 +174,7 @@ export async function listStorefrontProducts(input: {
   market: StorefrontMarketSelection | null;
   categorySlug?: string;
   searchTerm?: string;
+  sort?: StorefrontSort;
   limit?: number;
 }): Promise<StorefrontProductCard[]> {
   const publishedRefs = await listMarketReadyProductRefs(input.market);
@@ -256,7 +258,7 @@ export async function listStorefrontProducts(input: {
     pricesByProduct.set(price.productId, group);
   }
 
-  return productRows.flatMap((product) => {
+  const cards = productRows.flatMap((product) => {
     const firstMedia = productMediaOrder(mediaByProduct.get(product.id) ?? [])[0];
     const priceSummary = input.market
       ? summarizeStorefrontPrices(
@@ -279,8 +281,12 @@ export async function listStorefrontProducts(input: {
       imageAlt: firstMedia.altText ?? product.name,
       priceLabel: priceSummary.label,
       compareAtLabel: priceSummary.compareAtLabel,
+      sortPriceMinor: priceSummary.minimumAmountMinor,
     }];
   });
+
+  const sorted = sortStorefrontProducts(cards, input.sort ?? "newest");
+  return sorted.map(({ sortPriceMinor: _sortPriceMinor, ...card }) => card);
 }
 
 export async function getStorefrontProductBySlug(
