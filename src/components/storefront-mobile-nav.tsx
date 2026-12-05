@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
@@ -13,12 +13,29 @@ interface NavigationItem {
 export function StorefrontMobileNav({ items }: { items: NavigationItem[] }) {
   const [isOpen, setIsOpen] = useState(false);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
   return (
     <>
       <button
         className="icon-button storefront-mobile-nav-trigger"
         aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
         aria-expanded={isOpen}
+        aria-controls="storefront-mobile-nav-dialog"
         type="button"
         onClick={() => setIsOpen((open) => !open)}
       >
@@ -41,14 +58,14 @@ export function StorefrontMobileNav({ items }: { items: NavigationItem[] }) {
             />
             <motion.nav
               className="storefront-mobile-nav-drawer"
-              aria-label="Mobile navigation"
+              id="storefront-mobile-nav-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Shopera navigation"
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setIsOpen(false);
-              }}
             >
               <div className="storefront-mobile-nav-heading">
                 <span className="wordmark">SHOPERA</span>
