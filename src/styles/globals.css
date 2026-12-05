@@ -1342,3 +1342,47 @@ h1,h2,h3,p { margin-top:0; }
     font-size: 14px;
   }
 }
+
+
+/* Final polish for desktop search and responsive drawers */
+@media (min-width: 701px) {
+  .storefront-search-overlay {
+    padding: 0 20px;
+  }
+
+  .storefront-search-dialog {
+    min-height: clamp(430px, 58dvh, 560px);
+    max-height: calc(100dvh - 36px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .storefront-search-dialog-content {
+    margin-top: clamp(42px, 6.5vh, 66px);
+  }
+
+  .storefront-cart-drawer {
+    width: min(490px, 42vw);
+    max-width: 100vw;
+  }
+}
+
+@media (max-width: 520px) {
+  .storefront-mobile-nav-drawer {
+    min-height: 100dvh;
+    max-height: 100dvh;
+    padding-top: max(22px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .storefront-cart-header {
+    padding-top: max(14px, env(safe-area-inset-top));
+  }
+
+  .storefront-cart-item-controls {
+    align-items: center;
+  }
+
+  .storefront-cart-footer {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
