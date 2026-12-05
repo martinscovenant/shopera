@@ -199,6 +199,8 @@ describe.skipIf(!shouldRun)("checkout and order PostgreSQL integration", () => {
       reference: order.paymentReference,
       status: "success",
       amount: order.totalMinor,
+      requestedAmount: order.totalMinor,
+      fees: 0,
       currency: "NGN",
     };
     await expect(orders.processPaystackVerification(payment)).resolves.toMatchObject({
@@ -219,6 +221,55 @@ describe.skipIf(!shouldRun)("checkout and order PostgreSQL integration", () => {
     expect(movements.rows[0].count).toBe("1");
   });
 
+  it("accepts Paystack fee pass-through and records the actual amount charged", async () => {
+    const fixture = await createFixture();
+    const order = await orders.createAndReserveCheckoutOrder(fixture.request, market);
+    const paymentFee = 60_407;
+    const grossAmount = order.totalMinor + paymentFee;
+
+    await expect(orders.processPaystackVerification({
+      reference: order.paymentReference,
+      status: "success",
+      amount: grossAmount,
+      requestedAmount: order.totalMinor,
+      fees: paymentFee,
+      currency: "NGN",
+    })).resolves.toMatchObject({ found: true, paid: true });
+
+    const paymentAmounts = await pool.query<{
+      paystack_requested_amount_minor: string;
+      paystack_fee_minor: string;
+      paystack_amount_minor: string;
+    }>(
+      `SELECT paystack_requested_amount_minor::text, paystack_fee_minor::text,
+              paystack_amount_minor::text
+       FROM public.orders WHERE id = $1`,
+      [order.id],
+    );
+    expect(paymentAmounts.rows[0]).toEqual({
+      paystack_requested_amount_minor: String(order.totalMinor),
+      paystack_fee_minor: String(paymentFee),
+      paystack_amount_minor: String(grossAmount),
+    });
+    expect(await inventoryFor(fixture.variantId)).toEqual({ on_hand: 18, reserved: 0 });
+  });
+
+  it("does not fulfil a payment whose requested base amount differs from the order", async () => {
+    const fixture = await createFixture();
+    const order = await orders.createAndReserveCheckoutOrder(fixture.request, market);
+
+    await expect(orders.processPaystackVerification({
+      reference: order.paymentReference,
+      status: "success",
+      amount: order.totalMinor + 1_000,
+      requestedAmount: order.totalMinor + 500,
+      fees: 500,
+      currency: "NGN",
+    })).resolves.toMatchObject({ found: true, paid: false, refundRequired: true });
+
+    expect(await inventoryFor(fixture.variantId)).toEqual({ on_hand: 20, reserved: 0 });
+  });
+
   it("releases stock when Paystack verifies a failed payment", async () => {
     const fixture = await createFixture();
     const order = await orders.createAndReserveCheckoutOrder(fixture.request, market);
@@ -227,6 +278,8 @@ describe.skipIf(!shouldRun)("checkout and order PostgreSQL integration", () => {
       reference: order.paymentReference,
       status: "failed",
       amount: order.totalMinor,
+      requestedAmount: order.totalMinor,
+      fees: 0,
       currency: "NGN",
     })).resolves.toMatchObject({ found: true, paid: false });
 
@@ -250,6 +303,8 @@ describe.skipIf(!shouldRun)("checkout and order PostgreSQL integration", () => {
       reference: order.paymentReference,
       status: "success",
       amount: order.totalMinor,
+      requestedAmount: order.totalMinor,
+      fees: 0,
       currency: "NGN",
     })).resolves.toMatchObject({ found: true, paid: false, refundRequired: true });
 
