@@ -58,7 +58,7 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(end).toBeGreaterThan(start);
 
     const roomBuilder = renderer.slice(start, end);
-    expect(roomBuilder.match(/const addPlanter\\s*=/g) ?? []).toHaveLength(1);
+    expect(roomBuilder.match(/const addPlanter\s*=/g) ?? []).toHaveLength(1);
   });
 
   it("renders the room before reporting the 3D scene ready", () => {
