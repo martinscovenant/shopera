@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { StorefrontImage } from "@/components/storefront-image";
 import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
-import { formatMinorUnits } from "@/modules/pricing/utils/money";
 import { VITRINE_WALL_LABELS, type VitrineWall } from "@/modules/vitrine/utils/vitrine-wall";
 import type { StorefrontVitrineProduct } from "@/modules/catalogue/services/storefront";
 
@@ -102,7 +101,11 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     const handleFailure = () => setSceneReady(false);
     const handleSelect = (event: Event) => {
       const { slug } = readEventDetail(event);
-      if (slug && productBySlug.has(slug)) setActiveSlug(slug);
+      const product = slug ? productBySlug.get(slug) : null;
+      if (product) {
+        setActiveWall(product.wall);
+        setActiveSlug(product.slug);
+      }
     };
     root.addEventListener("shopera-vitrine:ready", handleReady);
     root.addEventListener("shopera-vitrine:error", handleFailure);
@@ -131,6 +134,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       root.removeEventListener("shopera-vitrine:error", handleFailure);
       root.removeEventListener("shopera-vitrine:select", handleSelect);
       existing?.removeEventListener("load", mount);
+      window.dispatchEvent(new CustomEvent("shopera-vitrine:unmount", { detail: { root } }));
     };
   }, [productBySlug]);
 
@@ -237,8 +241,8 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
 
   const handlePanelTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
     if (touchStart === null) return;
-    const distance = event.changedTouches[0]?.clientY - touchStart;
-    if (distance > 85) setActiveSlug(null);
+    const endY = event.changedTouches[0]?.clientY;
+    if (endY !== undefined && endY - touchStart > 85) setActiveSlug(null);
     setTouchStart(null);
   };
 
@@ -275,7 +279,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           wall: product.wall,
           image: product.imageUrl,
           price: product.priceLabel,
-        })).map((item) => item).map((item) => item))}
+        })))}
         aria-label="Interactive three-dimensional Shopera store"
       >
         <canvas className="shopera-vitrine-canvas" data-vitrine-canvas aria-label="Drag to look around the Shopera virtual store" />
@@ -320,7 +324,13 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       ) : null}
 
       {activeProduct ? (
-        <div className="shopera-vitrine-panel-scrim" onClick={() => setActiveSlug(null)}>
+        <div className="shopera-vitrine-panel-scrim">
+          <button
+            type="button"
+            className="shopera-vitrine-panel-backdrop"
+            aria-label="Close product details"
+            onClick={() => setActiveSlug(null)}
+          />
           <aside
             className="shopera-vitrine-panel"
             role="dialog"
@@ -392,7 +402,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                             title={value}
                             disabled={!canSelect}
                             onClick={() => selectOption(name, value)}
-                            style={isColour ? { "--vitrine-swatch": swatchFor(value) } as React.CSSProperties : undefined}
+                            style={isColour ? { "--vitrine-swatch": swatchFor(value) } as CSSProperties : undefined}
                           >
                             {isColour ? <span aria-hidden="true" /> : value}
                           </button>
