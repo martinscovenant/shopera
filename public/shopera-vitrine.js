@@ -113,21 +113,55 @@ class ShoperaVitrineRoom {
     return texture;
   }
 
-  textTexture(title, subtitle) {
+  textTexture(title, subtitle, tone = "light") {
     const canvas = document.createElement("canvas");
-    canvas.width = 760;
-    canvas.height = 150;
+    canvas.width = 1200;
+    canvas.height = 320;
     const context = canvas.getContext("2d");
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "#49372d";
-    context.font = "600 31px Arial";
-    context.textBaseline = "top";
-    context.fillText(String(title).slice(0, 36), 12, 8);
-    context.globalAlpha = 0.68;
-    context.font = "500 22px Arial";
-    context.fillText(String(subtitle || "").slice(0, 42), 12, 77);
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+
+    // Clothing is displayed against the deep-green feature wall; the other
+    // displays sit against lighter plaster. Keep each label legible without
+    // adding a backing card or changing the product's transparent artwork.
+    const palette = tone === "light"
+      ? { title: "#f5eee3", price: "#d9bd8c", rule: "#b8955d", shadow: "rgba(0, 0, 0, 0.38)" }
+      : { title: "#49372d", price: "#8c6848", rule: "#c2a477", shadow: "rgba(255, 255, 255, 0.22)" };
+
+    const fitText = (value, font, maxWidth, maxLength = 64) => {
+      let result = String(value ?? "").trim().slice(0, maxLength);
+      context.font = font;
+      while (result.length > 10 && context.measureText(result).width > maxWidth) {
+        result = `${result.slice(0, -2).trimEnd()}…`;
+      }
+      return result;
+    };
+
+    const titleFont = "600 70px Georgia";
+    context.fillStyle = palette.title;
+    context.font = titleFont;
+    context.shadowColor = palette.shadow;
+    context.shadowBlur = 4;
+    context.shadowOffsetY = 2;
+    context.fillText(fitText(title, titleFont, 1100), canvas.width / 2, 82);
+
+    context.shadowColor = "transparent";
+    context.shadowBlur = 0;
+    context.shadowOffsetY = 0;
+    context.fillStyle = palette.rule;
+    context.globalAlpha = 0.9;
+    context.fillRect(canvas.width / 2 - 42, 153, 84, 3);
+
+    const priceFont = "600 50px Arial";
+    context.globalAlpha = 1;
+    context.fillStyle = palette.price;
+    context.font = priceFont;
+    context.fillText(fitText(subtitle, priceFont, 1100, 42), canvas.width / 2, 232);
+
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     return texture;
   }
 
@@ -444,13 +478,22 @@ class ShoperaVitrineRoom {
   }
 
   makeLabel(item, position, rotation, width) {
-    const texture = this.textTexture(item.title, item.price);
+    const tone = item.wall === "clothing" ? "light" : "dark";
+    const texture = this.textTexture(item.title, item.price, tone);
+    const labelHeight = width >= 1.2 ? 0.42 : 0.34;
     const label = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, 0.23),
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }),
+      new THREE.PlaneGeometry(width, labelHeight),
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
     );
     label.position.set(...position);
     label.rotation.y = rotation;
+    label.renderOrder = 2;
     this.scene.add(label);
   }
 
