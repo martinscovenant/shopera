@@ -1183,10 +1183,10 @@ class ShoperaVitrineRoom {
     this.root.addEventListener("shopera-vitrine:add", this.onAdd);
 
     this.pointerDown = (event) => {
-      // Touch navigation uses the explicit touch handlers below. Pointer
-      // events remain responsible for mouse drag and product picking.
-      if (event.pointerType === "touch") return;
-      if (event.button !== 0) return;
+      // The canvas owns the complete gesture (touch-action:none), so capture
+      // touch and mouse immediately. This prevents iOS from cancelling a
+      // horizontal swipe before the camera has moved.
+      if (event.pointerType === "mouse" && event.button !== 0) return;
       this.drag = {
         x: event.clientX,
         y: event.clientY,
