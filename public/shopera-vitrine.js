@@ -133,8 +133,8 @@ class ShoperaVitrineRoom {
       dark: { title: "#49372d", price: "#8c6848", rule: "#c2a477", shadow: "rgba(255, 255, 255, 0.2)" },
     };
     const palette = palettes[tone] || palettes.light;
-    const titleSize = { clothing: 108, caps: 88, shoes: 90, bags: 96, objects: 86 }[style] || 88;
-    const priceSize = { clothing: 78, caps: 62, shoes: 64, bags: 68, objects: 60 }[style] || 62;
+    const titleSize = { clothing: 108, caps: 88, shoes: 90, bags: 96, objects: 86, objectsCompact: 58 }[style] || 88;
+    const priceSize = { clothing: 78, caps: 62, shoes: 64, bags: 68, objects: 60, objectsCompact: 44 }[style] || 62;
     const titleFont = `600 ${titleSize}px Georgia`;
     const priceFont = `600 ${priceSize}px Arial`;
 
@@ -520,7 +520,7 @@ class ShoperaVitrineRoom {
   makeLabel(item, parent, position, width, style = "standard") {
     const lightText = style === "clothing" || style === "shoes" || style === "bags";
     const texture = this.textTexture(item.title, item.price, lightText ? "light" : "dark", style);
-    const labelHeights = { clothing: 0.66, caps: 0.44, shoes: 0.46, bags: 0.5, objects: 0.44 };
+    const labelHeights = { clothing: 0.66, caps: 0.44, shoes: 0.46, bags: 0.5, objects: 0.44, objectsCompact: 0.2 };
     const label = new THREE.Mesh(
       new THREE.PlaneGeometry(width, labelHeights[style] || 0.44),
       new THREE.MeshBasicMaterial({
@@ -667,15 +667,33 @@ class ShoperaVitrineRoom {
     }
     this.box(0.055, 0.055, 2.98, this.materials.brass, [4.81, 0.4, 4.43], false);
     this.box(0.055, 0.055, 2.98, this.materials.brass, [4.81, 3.56, 4.43], false);
-    groups.objects.forEach((item, index) => {
-      const columns = 3;
-      const col = index % columns;
-      const row = Math.floor(index / columns);
-      const z = 3.45 + col * 0.98;
-      const y = 1.2 + row * 1.23;
-      this.shelf([4.68, y - 1.02, z], 0.82, -Math.PI / 2);
-      this.addProductPiece(item, [4.47, y + 0.02, z], [0, -Math.PI / 2, 0], 0.65, 0.76, "object");
-    });
+    // Twenty small accessories share this cabinet. Five compact tiers with
+    // four positions per tier keep every eyewear and jewellery listing inside
+    // the cabinet instead of allowing later rows to climb above the room.
+    const objectColumns = 4;
+    const objectRowCount = Math.ceil(groups.objects.length / objectColumns);
+    const objectTop = 3.24;
+    const objectRowStep = 0.59;
+    for (let row = 0; row < objectRowCount; row += 1) {
+      const rowY = objectTop - row * objectRowStep;
+      // Each tier gets one continuous oak shelf with a brass front lip.
+      const shelfY = rowY - 0.425;
+      this.shelf([4.68, shelfY, 4.43], 2.72, -Math.PI / 2);
+
+      groups.objects
+        .slice(row * objectColumns, (row + 1) * objectColumns)
+        .forEach((item, columnIndex) => {
+          const z = 3.35 + columnIndex * 0.72;
+          this.addProductPiece(
+            item,
+            [4.47, rowY, z],
+            [0, -Math.PI / 2, 0],
+            0.46,
+            0.32,
+            "small-object",
+          );
+        });
+    }
   }
 
   addProductPiece(item, position, rotation, width, height, shape) {
@@ -790,6 +808,7 @@ class ShoperaVitrineRoom {
       shoe: { style: "shoes", width: 1.02, height: 0.46 },
       bag: { style: "bags", width: 1.0, height: 0.5 },
       object: { style: "objects", width: 0.9, height: 0.44 },
+      "small-object": { style: "objectsCompact", width: 0.68, height: 0.2 },
     };
     const labelConfig = labelStyles[shape] || { style: "objects", width: Math.max(0.9, width), height: 0.44 };
     const labelGap = 0.07;
@@ -998,7 +1017,7 @@ class ShoperaVitrineRoom {
     const position = record.group.position;
     const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(record.group.quaternion);
     const smallScreen = window.matchMedia("(max-width: 760px)").matches;
-    const focusDistances = { cap: 3.3, shoe: 3.25, bag: 3.45, object: 3.05, hanging: 2.95 };
+    const focusDistances = { cap: 3.3, shoe: 3.25, bag: 3.45, object: 3.05, "small-object": 2.85, hanging: 2.95 };
     const focusDistance = smallScreen
       ? (focusDistances[record.group.userData.shape] || 3.45) + 0.35
       : (focusDistances[record.group.userData.shape] || 3.0);
@@ -1135,8 +1154,8 @@ class ShoperaVitrineRoom {
       const isFocus = slug === this.selectedSlug;
       const isHover = !this.selectedSlug && slug === this.hoveredSlug;
       const shape = record.group.userData.shape;
-      const focusScale = { cap: 1.16, shoe: 1.13, bag: 1.18, object: 1.16, hanging: 1.16 }[shape] || 1.15;
-      const hoverScale = { cap: 1.1, shoe: 1.08, bag: 1.09, object: 1.1, hanging: 1.08 }[shape] || 1.08;
+      const focusScale = { cap: 1.16, shoe: 1.13, bag: 1.18, object: 1.16, "small-object": 1.34, hanging: 1.16 }[shape] || 1.15;
+      const hoverScale = { cap: 1.1, shoe: 1.08, bag: 1.09, object: 1.1, "small-object": 1.1, hanging: 1.08 }[shape] || 1.08;
       const targetScale = isFocus ? focusScale : isHover ? hoverScale : 1;
       const targetLift = isFocus ? (shape === "shoe" ? 0.1 : 0.16) : isHover ? 0.07 : 0;
       const ease = calm ? 1 : easing(8, delta);
