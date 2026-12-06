@@ -8,6 +8,8 @@ import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
 import { VITRINE_WALL_LABELS, type VitrineWall } from "@/modules/vitrine/utils/vitrine-wall";
 import type { StorefrontVitrineProduct } from "@/modules/catalogue/services/storefront";
 
+const EMPTY_OPTION_VALUES: Record<string, string> = {};
+
 interface Props {
   products: Array<StorefrontVitrineProduct & { wall: VitrineWall }>;
   market: { code: string; name: string };
@@ -58,7 +60,10 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
   const [sceneReady, setSceneReady] = useState(false);
   const [activeWall, setActiveWall] = useState<"store" | VitrineWall>("store");
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const [selectedOptions, setSelectedOptions] = useState<{
+    slug: string | null;
+    values: Record<string, string>;
+  }>({ slug: null, values: {} });
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -74,15 +79,18 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     () => activeProduct ? [...new Set(activeProduct.variants.flatMap((variant) => Object.keys(variant.optionValues)))] : [],
     [activeProduct],
   );
+  const activeOptionValues = selectedOptions.slug === activeSlug
+    ? selectedOptions.values
+    : EMPTY_OPTION_VALUES;
   const selectedVariant = useMemo(() => {
     if (!activeProduct) return null;
     return activeProduct.variants.find((variant) =>
-      optionNames.every((name) => variant.optionValues[name] === selectedOptions[name])
+      optionNames.every((name) => variant.optionValues[name] === activeOptionValues[name])
       && variant.amountMinor !== null
       && Boolean(variant.currencyCode)
       && variant.minorUnit !== null,
     ) ?? null;
-  }, [activeProduct, optionNames, selectedOptions]);
+  }, [activeProduct, optionNames, activeOptionValues]);
 
   const availableWalls = useMemo(() => {
     const wallOrder: VitrineWall[] = ["clothing", "caps", "shoes", "bags", "objects"];
@@ -93,6 +101,19 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     roomRef.current?.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
   }, []);
 
+  const selectProduct = useCallback((slug: string) => {
+    const product = productBySlug.get(slug);
+    if (!product) return;
+    const firstPriced = product.variants.find((variant) => variant.amountMinor !== null)
+      ?? product.variants[0];
+    setSelectedOptions({ slug, values: firstPriced?.optionValues ?? {} });
+    setActiveImage(0);
+    setQuantity(1);
+    setAdded(false);
+    setActiveWall(product.wall);
+    setActiveSlug(slug);
+  }, [productBySlug]);
+
   useEffect(() => {
     const root = roomRef.current;
     if (!root) return;
@@ -102,10 +123,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     const handleSelect = (event: Event) => {
       const { slug } = readEventDetail(event);
       const product = slug ? productBySlug.get(slug) : null;
-      if (product) {
-        setActiveWall(product.wall);
-        setActiveSlug(product.slug);
-      }
+      if (product) selectProduct(product.slug);
     };
     root.addEventListener("shopera-vitrine:ready", handleReady);
     root.addEventListener("shopera-vitrine:error", handleFailure);
@@ -136,24 +154,14 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       existing?.removeEventListener("load", mount);
       window.dispatchEvent(new CustomEvent("shopera-vitrine:unmount", { detail: { root } }));
     };
-  }, [productBySlug]);
+  }, [productBySlug, selectProduct]);
 
   useEffect(() => {
-    if (!activeProduct) {
-      setSelectedOptions({});
-      setActiveImage(0);
-      setQuantity(1);
-      setAdded(false);
+    if (activeProduct) {
+      dispatchRoomEvent("shopera-vitrine:focus", { slug: activeProduct.slug });
+    } else {
       dispatchRoomEvent("shopera-vitrine:close");
-      return;
     }
-
-    const firstPriced = activeProduct.variants.find((variant) => variant.amountMinor !== null);
-    setSelectedOptions(firstPriced?.optionValues ?? activeProduct.variants[0]?.optionValues ?? {});
-    setActiveImage(0);
-    setQuantity(1);
-    setAdded(false);
-    dispatchRoomEvent("shopera-vitrine:focus", { slug: activeProduct.slug });
   }, [activeProduct, dispatchRoomEvent]);
 
   useEffect(() => {
@@ -176,7 +184,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
         const currentIndex = wallProducts.findIndex((product) => product.slug === activeProduct.slug);
         const direction = event.key === "ArrowRight" ? 1 : -1;
         const next = wallProducts[(currentIndex + direction + wallProducts.length) % wallProducts.length];
-        if (next) setActiveSlug(next.slug);
+        if (next) selectProduct(next.slug);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -184,7 +192,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [activeProduct, products]);
+  }, [activeProduct, products, selectProduct]);
 
   const selectWall = (wall: "store" | VitrineWall) => {
     setActiveWall(wall);
@@ -192,15 +200,15 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     dispatchRoomEvent("shopera-vitrine:section", { section: wall });
   };
 
-  const selectProduct = (slug: string) => {
-    setActiveSlug(slug);
-    const product = productBySlug.get(slug);
-    if (product) setActiveWall(product.wall);
-    dispatchRoomEvent("shopera-vitrine:focus", { slug });
-  };
-
   const selectOption = (name: string, value: string) => {
-    setSelectedOptions((current) => ({ ...current, [name]: value }));
+    if (!activeSlug) return;
+    setSelectedOptions((current) => ({
+      slug: activeSlug,
+      values: {
+        ...(current.slug === activeSlug ? current.values : {}),
+        [name]: value,
+      },
+    }));
     setAdded(false);
   };
 
@@ -391,7 +399,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                         const canSelect = activeProduct.variants.some((variant) =>
                           variant.optionValues[name] === value
                           && variant.amountMinor !== null
-                          && optionNames.every((other) => other === name || variant.optionValues[other] === selectedOptions[other]),
+                          && optionNames.every((other) => other === name || variant.optionValues[other] === activeOptionValues[other]),
                         );
                         return (
                           <button
