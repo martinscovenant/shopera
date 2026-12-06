@@ -393,7 +393,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                   <div className="shopera-vitrine-option" key={name}>
                     <div className="shopera-vitrine-option-heading">
                       <span>{name}</span>
-                      <strong>{selectedOptions[name] ?? "Choose"}</strong>
+                      <strong>{activeOptionValues[name] ?? "Choose"}</strong>
                     </div>
                     <div className={`shopera-vitrine-option-values ${isColour ? "is-colour" : ""}`}>
                       {values.map((value) => {
@@ -406,7 +406,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                           <button
                             key={value}
                             type="button"
-                            aria-pressed={selectedOptions[name] === value}
+                            aria-pressed={activeOptionValues[name] === value}
                             aria-label={`${name}: ${value}`}
                             title={value}
                             disabled={!canSelect}
