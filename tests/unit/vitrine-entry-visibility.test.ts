@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
 
 const renderer = readFileSync(
   new URL("../../public/shopera-vitrine.js", import.meta.url),
