@@ -669,7 +669,7 @@ class ShoperaVitrineRoom {
       const x = inverse * inverse * startX + 2 * inverse * progress * curveX + progress * progress * destinationX;
       const y = inverse * inverse * startY + 2 * inverse * progress * curveY + progress * progress * destinationY;
       frames.push({
-        transform: \`translate3d(\${x - 38}px,\${y - 50}px,0) scale(\${1 - progress * 0.82})\`,
+        transform: `translate3d(${x - 38}px,${y - 50}px,0) scale(${1 - progress * 0.82})`,
         opacity: progress > 0.86 ? 1 - ((progress - 0.86) / 0.14) * 0.75 : 1,
         offset: progress,
       });
