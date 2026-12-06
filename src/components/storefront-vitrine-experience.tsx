@@ -175,8 +175,19 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
 
   useEffect(() => {
     if (!activeProduct) return;
+    const desktopModal = window.matchMedia("(min-width: 761px)").matches;
     const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (desktopModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      const room = roomRef.current;
+      window.requestAnimationFrame(() => {
+        room?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActiveSlug(null);
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -189,7 +200,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (desktopModal) document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [activeProduct, products, selectProduct]);
@@ -346,10 +357,13 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
             aria-modal="true"
             aria-labelledby="shopera-vitrine-product-title"
             onClick={(event) => event.stopPropagation()}
-            onTouchStart={(event) => setTouchStart(event.touches[0]?.clientY ?? null)}
-            onTouchEnd={handlePanelTouchEnd}
           >
-            <span className="shopera-vitrine-panel-grab" aria-hidden="true" />
+            <span
+              className="shopera-vitrine-panel-grab"
+              aria-hidden="true"
+              onTouchStart={(event) => setTouchStart(event.touches[0]?.clientY ?? null)}
+              onTouchEnd={handlePanelTouchEnd}
+            />
             <div className="shopera-vitrine-panel-top">
               <div className="shopera-vitrine-pager">
                 <button type="button" aria-label="Previous piece" onClick={() => stepProduct(-1)} disabled={wallProducts.length < 2}><ChevronLeft size={17} /></button>
