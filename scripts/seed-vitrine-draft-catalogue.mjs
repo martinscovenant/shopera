@@ -128,7 +128,8 @@ try {
 
   let productsCreated = 0;
   let productsAlreadyPresent = 0;
-  let mediaCreated = 0;\n  let variantsCreated = 0;
+  let mediaCreated = 0;
+  let variantsCreated = 0;
 
   for (const product of manifest.products) {
     const categoryId = categoryIds.get(product.categorySlug);
