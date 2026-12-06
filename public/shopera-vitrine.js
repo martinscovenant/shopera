@@ -423,7 +423,7 @@ class ShoperaVitrineRoom {
 
     // A dressed, abstract mannequin display gives the room a human-scale focal point.
     const mannequin = new THREE.Group();
-    mannequin.position.set(4.18, 0, 2.25);
+    mannequin.position.set(1.48, 0, 1.72);
     mannequin.scale.setScalar(0.72);
     this.scene.add(mannequin);
     const bodyMat = new THREE.MeshStandardMaterial({ color: "#d7c6af", roughness: 0.9 });
@@ -560,6 +560,117 @@ class ShoperaVitrineRoom {
     };
     addPlanter(-4.1, 4.25, "#657653");
     addPlanter(4.05, -3.85, "#6f8057");
+
+    // A second dressed mannequin creates a proper boutique styling pair.
+    const secondMannequin = mannequin.clone(true);
+    secondMannequin.position.set(-1.48, 0, 1.95);
+    secondMannequin.scale.setScalar(0.66);
+    secondMannequin.rotation.y = -0.12;
+    this.scene.add(secondMannequin);
+
+    // Botanical floor arrangements soften the room and frame the entrance.
+    // Leaves and flowers are individual meshes so they read as 3D decor,
+    // not flat stickers pasted onto the walls.
+    const botanicalGreen = new THREE.MeshStandardMaterial({ color: "#53684c", roughness: 0.88 });
+    const leafLight = new THREE.MeshStandardMaterial({ color: "#87936b", roughness: 0.9 });
+    const petalIvory = new THREE.MeshStandardMaterial({ color: "#f1e6d4", roughness: 0.82 });
+    const petalBlush = new THREE.MeshStandardMaterial({ color: "#c98d83", roughness: 0.84 });
+    const flowerCentre = new THREE.MeshStandardMaterial({ color: "#c5a267", metalness: 0.28, roughness: 0.55 });
+    const ceramic = new THREE.MeshStandardMaterial({ color: "#ded2c0", roughness: 0.38 });
+    const addFlower = (parent, x, y, z, scale, petalMaterial) => {
+      const flower = new THREE.Group();
+      flower.position.set(x, y, z);
+      flower.scale.setScalar(scale);
+      for (let petal = 0; petal < 6; petal += 1) {
+        const angle = (petal / 6) * Math.PI * 2;
+        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), petalMaterial);
+        bloom.scale.set(0.72, 1.28, 0.42);
+        bloom.position.set(Math.cos(angle) * 0.075, Math.sin(angle) * 0.075, 0);
+        flower.add(bloom);
+      }
+      const centre = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), flowerCentre);
+      flower.add(centre);
+      parent.add(flower);
+    };
+    const addPlanter = (x, z, variant = 0) => {
+      const plant = new THREE.Group();
+      plant.position.set(x, 0, z);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.38, 24), ceramic);
+      pot.position.y = 0.19;
+      plant.add(pot);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.025, 8, 24), this.materials?.brass || brass);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.37;
+      plant.add(rim);
+      for (let stem = 0; stem < 5; stem += 1) {
+        const angle = (stem / 5) * Math.PI * 2 + variant * 0.4;
+        const height = 0.62 + (stem % 3) * 0.12;
+        const top = new THREE.Vector3(Math.cos(angle) * 0.2, 0.38 + height, Math.sin(angle) * 0.2);
+        const base = new THREE.Vector3(0, 0.35, 0);
+        const stemCurve = new THREE.LineCurve3(base, top);
+        plant.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 8, 0.012, 6, false), botanicalGreen));
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), stem % 2 ? leafLight : botanicalGreen);
+        leaf.scale.set(0.55, 1.55, 0.42);
+        leaf.position.set(Math.cos(angle) * 0.15, 0.55 + height * 0.42, Math.sin(angle) * 0.15);
+        leaf.rotation.z = Math.cos(angle) * 0.55;
+        leaf.rotation.x = Math.sin(angle) * 0.45;
+        plant.add(leaf);
+        addFlower(plant, top.x, top.y, top.z, 0.9, (stem + variant) % 2 ? petalBlush : petalIvory);
+      }
+      this.scene.add(plant);
+    };
+    addPlanter(-3.75, 4.45, 0);
+    addPlanter(3.75, 4.45, 1);
+
+    // Upgrade the wall art with botanical campaign illustrations.
+    // Keep the existing framed-gallery placement and replace only its art.
+    const botanicalArt = posterColours.map((colours, index) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 420;
+      canvas.height = 560;
+      const context = canvas.getContext("2d");
+      context.fillStyle = colours[2];
+      context.fillRect(0, 0, 420, 560);
+      context.strokeStyle = colours[0];
+      context.lineWidth = 7;
+      context.beginPath();
+      context.moveTo(210, 510);
+      context.bezierCurveTo(190, 380, 260, 250, 205, 70);
+      context.stroke();
+      for (let leaf = 0; leaf < 7; leaf += 1) {
+        const y = 430 - leaf * 54;
+        const side = leaf % 2 ? -1 : 1;
+        context.fillStyle = leaf % 2 ? colours[1] : colours[0];
+        context.beginPath();
+        context.ellipse(210 + side * (32 + leaf * 4), y, 27, 58, side * -0.62, 0, Math.PI * 2);
+        context.fill();
+      }
+      const flowerX = index === 1 ? 245 : 165;
+      context.fillStyle = colours[1];
+      for (let petal = 0; petal < 8; petal += 1) {
+        const angle = (petal / 8) * Math.PI * 2;
+        context.beginPath();
+        context.ellipse(flowerX + Math.cos(angle) * 28, 110 + Math.sin(angle) * 28, 17, 29, angle, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.fillStyle = colours[0];
+      context.beginPath();
+      context.arc(flowerX, 110, 13, 0, Math.PI * 2);
+      context.fill();
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    });
+    this.scene.children.forEach((child) => {
+      if (child.isMesh && child.geometry?.type === "PlaneGeometry" && child.material?.map) {
+        const oldTexture = child.material.map;
+        const matchingIndex = botanicalArt.findIndex((texture) => texture !== oldTexture);
+        if (matchingIndex >= 0 && oldTexture.image?.width === 320) {
+          child.material.map = botanicalArt[matchingIndex];
+          child.material.needsUpdate = true;
+        }
+      }
+    });
 
     this.materials = { brass, oak, dark, trim, wall, feature };
   }
