@@ -1,19 +1,25 @@
 export interface VitrineRoomCutout {
   imageUrl: string;
+  /** True when the transparent artwork already contains its own wooden hanger. */
+  hasHanger?: boolean;
 }
 
 const ROOM_CUTOUTS: Record<string, VitrineRoomCutout> = {
   "carnival-patchwork-denim-jacket": {
     imageUrl: "/products/vitrine-cutouts/carnival-patchwork-denim-jacket-cutout.webp",
+    hasHanger: true,
   },
   "ember-splatter-bomber-jacket": {
     imageUrl: "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
+    hasHanger: false,
   },
   "jazz-club-patchwork-hooded-jacket": {
     imageUrl: "/products/vitrine-cutouts/jazz-club-patchwork-hooded-jacket-cutout.webp",
+    hasHanger: true,
   },
   "patchwork-heritage-denim-jacket": {
     imageUrl: "/products/vitrine-cutouts/patchwork-heritage-denim-jacket-cutout.webp",
+    hasHanger: true,
   },
 
   "white-chunky-platform-sneakers": { imageUrl: "/products/vitrine-cutouts/white-chunky-platform-sneakers-cutout.webp" },
