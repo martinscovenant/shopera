@@ -458,6 +458,7 @@ class ShoperaVitrineRoom {
       ["#a55f43", "#dfd1bd", "#4b5c50"],
       ["#c6a47d", "#273a32", "#eee7dc"],
     ];
+    const campaignArtMeshes = [];
     posterColours.forEach((colours, index) => {
       const canvas = document.createElement("canvas");
       canvas.width = 320;
@@ -491,6 +492,7 @@ class ShoperaVitrineRoom {
       art.position.set(-4.89, 2.3, 2.8 - index * 1.2);
       art.rotation.y = Math.PI / 2;
       this.scene.add(art);
+      campaignArtMeshes.push(art);
     });
 
     // Additional mannequins create styled focal points along the side aisle.
@@ -661,15 +663,9 @@ class ShoperaVitrineRoom {
       texture.colorSpace = THREE.SRGBColorSpace;
       return texture;
     });
-    this.scene.children.forEach((child) => {
-      if (child.isMesh && child.geometry?.type === "PlaneGeometry" && child.material?.map) {
-        const oldTexture = child.material.map;
-        const matchingIndex = botanicalArt.findIndex((texture) => texture !== oldTexture);
-        if (matchingIndex >= 0 && oldTexture.image?.width === 320) {
-          child.material.map = botanicalArt[matchingIndex];
-          child.material.needsUpdate = true;
-        }
-      }
+    campaignArtMeshes.forEach((art, index) => {
+      art.material.map = botanicalArt[index];
+      art.material.needsUpdate = true;
     });
 
     this.materials = { brass, oak, dark, trim, wall, feature };
