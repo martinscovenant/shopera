@@ -1457,6 +1457,10 @@ h1,h2,h3,p { margin-top:0; }
   cursor: grab;
   transition: opacity .9s ease;
 }
+.shopera-vitrine-canvas:focus-visible {
+  outline: 2px solid var(--espresso);
+  outline-offset: -5px;
+}
 .shopera-vitrine-room-shell.is-ready .shopera-vitrine-canvas { opacity: 1; }
 .shopera-vitrine-room-shell.is-ready { background: #d9ccbb; }
 .shopera-vitrine-mast {
