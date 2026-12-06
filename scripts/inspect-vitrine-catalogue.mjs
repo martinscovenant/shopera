@@ -16,8 +16,8 @@ function getApprovedLocalDatabase(rawUrl) {
     throw new Error("DATABASE_URL must be a valid PostgreSQL URL. No database connection was opened.");
   }
 
-  const host = parsed.hostname.replace(/^\[|\]$/g, "");
-  const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+  const host = parsed.hostname.replaceAll("[", "").replaceAll("]", "");
+  const databaseName = decodeURIComponent(parsed.pathname.slice(1));
   if (!["localhost", "127.0.0.1", "::1"].includes(host) || databaseName !== "shopera_dev") {
     throw new Error(
       "Blocked: this read-only audit may target only loopback shopera_dev. No database connection was opened.",
