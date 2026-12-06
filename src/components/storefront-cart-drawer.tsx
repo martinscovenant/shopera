@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { StorefrontImage } from "@/components/storefront-image";
 import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
 import { formatMinorUnits } from "@/modules/pricing/utils/money";
-import { acquireBodyScrollLock } from "@/shared/storefront/body-scroll-lock";
 
 export function StorefrontCartDrawer() {
   const {
@@ -20,22 +18,11 @@ export function StorefrontCartDrawer() {
     removeItem,
   } = useStorefrontCart();
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const handleOverlayKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && isOpen) closeCart();
+  };
 
-    const releaseBodyScroll = acquireBodyScrollLock();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeCart();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      releaseBodyScroll();
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, closeCart]);
-
-  const subtotalGroups = new Map<string, {
+  useEffect(() => {\n    window.addEventListener("keydown", handleOverlayKeyDown);\n    return () => window.removeEventListener("keydown", handleOverlayKeyDown);\n  }, [isOpen, closeCart]);\n\n  const subtotalGroups = new Map<string, {
     marketName: string;
     currencyCode: string;
     minorUnit: number;
