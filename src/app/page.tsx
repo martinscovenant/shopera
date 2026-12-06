@@ -38,7 +38,7 @@ export default async function HomePage() {
             <p className="eyebrow"><span className="eyebrow-line" /> THE SHOPERA EDITION · 001</p>
             <h1>Discover<br /><em>more.</em></h1>
             <p className="hero-description">A considered world of fashion, accessories and beauty. Find the pieces that feel like you.</p>
-            <Link className="text-link" href="/shop">Explore the collection <ArrowRight size={16} strokeWidth={1.5} /></Link>
+            <Link className="text-link" href="/vitrine">Step inside the virtual store <ArrowRight size={16} strokeWidth={1.5} /></Link>
             <span className="hero-index">01 / 03</span>
           </div>
           <div className="hero-art" aria-label="Abstract editorial campaign artwork">
