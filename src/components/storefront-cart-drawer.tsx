@@ -19,11 +19,16 @@ export function StorefrontCartDrawer() {
     removeItem,
   } = useStorefrontCart();
 
-  const handleOverlayKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && isOpen) closeCart();
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeCart();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, closeCart]);
 
-  useEffect(() => {\n    window.addEventListener("keydown", handleOverlayKeyDown);\n    return () => window.removeEventListener("keydown", handleOverlayKeyDown);\n  }, [isOpen, closeCart]);\n\n  const subtotalGroups = new Map<string, {
+  const subtotalGroups = new Map<string, {
     marketName: string;
     currencyCode: string;
     minorUnit: number;
