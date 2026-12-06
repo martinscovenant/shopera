@@ -627,7 +627,7 @@ class ShoperaVitrineRoom {
       const row = Math.floor(index / columns);
       const z = -3.3 + col * 2.05;
       const y = 0.98 + row * 1.08;
-      this.shelf([4.69, y - 0.9, z], 0.94, -Math.PI / 2);
+      this.shelf([4.69, y - 0.31, z], 0.94, -Math.PI / 2);
       this.addProductPiece(item, [4.48, y + 0.04, z], [0, -Math.PI / 2, 0], 0.82, 0.52, "shoe");
     });
 
