@@ -277,7 +277,9 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       amountMinor: selectedVariant.amountMinor,
     }, quantity);
     setAdded(true);
-    // The cart drawer becomes the active surface; remove the product modal so it\n    // cannot leave a second scroll lock or sit underneath the bag overlay.\n    setActiveSlug(null);
+    // The cart drawer becomes the active surface; remove the product modal so it
+    // cannot leave a second scroll lock or sit underneath the bag overlay.
+    setActiveSlug(null);
   };
 
   const stepProduct = (direction: number) => {
