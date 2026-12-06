@@ -131,6 +131,129 @@ class ShoperaVitrineRoom {
     return texture;
   }
 
+  makeProductDisplayTexture(source) {
+    try {
+      const sourceWidth = source.naturalWidth || source.width;
+      const sourceHeight = source.naturalHeight || source.height;
+      if (!sourceWidth || !sourceHeight) return null;
+
+      // Keep image processing bounded so large catalogue photos do not stall
+      // the first room render on phones or lower-powered devices.
+      const scale = Math.min(1, 560 / Math.max(sourceWidth, sourceHeight));
+      const width = Math.max(1, Math.round(sourceWidth * scale));
+      const height = Math.max(1, Math.round(sourceHeight * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) return null;
+      context.drawImage(source, 0, 0, width, height);
+
+      const frame = context.getImageData(0, 0, width, height);
+      const pixels = frame.data;
+      const sampleCorner = (left, top) => {
+        const totals = [0, 0, 0];
+        let samples = 0;
+        for (let y = 0; y < Math.min(6, height); y += 1) {
+          for (let x = 0; x < Math.min(6, width); x += 1) {
+            const px = (top ? height - 1 - y : y);
+            const py = (left ? width - 1 - x : x);
+            const offset = (px * width + py) * 4;
+            totals[0] += pixels[offset];
+            totals[1] += pixels[offset + 1];
+            totals[2] += pixels[offset + 2];
+            samples += 1;
+          }
+        }
+        return totals.map((value) => value / Math.max(1, samples));
+      };
+
+      const corners = [
+        sampleCorner(false, false),
+        sampleCorner(true, false),
+        sampleCorner(false, true),
+        sampleCorner(true, true),
+      ];
+      const background = [0, 1, 2].map((channel) =>
+        corners.reduce((sum, corner) => sum + corner[channel], 0) / corners.length,
+      );
+      const cornerVariation = Math.max(...corners.map((corner) =>
+        Math.hypot(
+          corner[0] - background[0],
+          corner[1] - background[1],
+          corner[2] - background[2],
+        ),
+      ));
+      const backgroundBrightness = (background[0] + background[1] + background[2]) / 3;
+      const backgroundSpread = Math.max(...background) - Math.min(...background);
+
+      // Only key a consistent, bright, nearly neutral studio backdrop.
+      // Coloured/scenic photos are preserved exactly as supplied.
+      if (backgroundBrightness < 205 || backgroundSpread > 34 || cornerVariation > 42) {
+        return null;
+      }
+
+      const total = width * height;
+      const visited = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      let head = 0;
+      let tail = 0;
+      const isBackdrop = (index) => {
+        const offset = index * 4;
+        const red = pixels[offset];
+        const green = pixels[offset + 1];
+        const blue = pixels[offset + 2];
+        const brightness = (red + green + blue) / 3;
+        const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
+        const distance = Math.hypot(
+          red - background[0],
+          green - background[1],
+          blue - background[2],
+        );
+        return brightness > 184 && spread < 48 && distance < 76;
+      };
+      const enqueue = (index) => {
+        if (index < 0 || index >= total || visited[index] || !isBackdrop(index)) return;
+        visited[index] = 1;
+        queue[tail] = index;
+        tail += 1;
+      };
+
+      for (let x = 0; x < width; x += 1) {
+        enqueue(x);
+        enqueue((height - 1) * width + x);
+      }
+      for (let y = 0; y < height; y += 1) {
+        enqueue(y * width);
+        enqueue(y * width + width - 1);
+      }
+
+      while (head < tail) {
+        const index = queue[head];
+        head += 1;
+        const offset = index * 4;
+        pixels[offset + 3] = 0;
+        const x = index % width;
+        const y = Math.floor(index / width);
+        if (x > 0) enqueue(index - 1);
+        if (x + 1 < width) enqueue(index + 1);
+        if (y > 0) enqueue(index - width);
+        if (y + 1 < height) enqueue(index + width);
+      }
+
+      if (tail < total * 0.012) return null;
+      context.putImageData(frame, 0, 0);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      texture.needsUpdate = true;
+      return texture;
+    } catch (error) {
+      // Cross-origin images without canvas permission keep their original map.
+      return null;
+    }
+  }
+
   plane(width, height, material, position, rotation = [0, 0, 0]) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.position.set(...position);
@@ -219,7 +342,8 @@ class ShoperaVitrineRoom {
 
     // A dressed, abstract mannequin display gives the room a human-scale focal point.
     const mannequin = new THREE.Group();
-    mannequin.position.set(3.85, 0, 4.45);
+    mannequin.position.set(4.18, 0, 2.25);
+    mannequin.scale.setScalar(0.72);
     this.scene.add(mannequin);
     const bodyMat = new THREE.MeshStandardMaterial({ color: "#d7c6af", roughness: 0.9 });
     const standMat = new THREE.MeshStandardMaterial({ color: "#44362c", metalness: 0.35, roughness: 0.5 });
@@ -241,7 +365,7 @@ class ShoperaVitrineRoom {
       leg.position.set(side * 0.14, 0.57, 0);
       mannequin.add(leg);
     }
-    const outfit = new THREE.MeshStandardMaterial({ color: "#53634e", roughness: 0.9 });
+    const outfit = new THREE.MeshStandardMaterial({ color: "#654a38", roughness: 0.88 });
     const jacket = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.55, 5, 14), outfit);
     jacket.scale.set(1.1, 1, 0.82);
     jacket.position.y = 1.52;
@@ -458,7 +582,9 @@ class ShoperaVitrineRoom {
       (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-        material.map = texture;
+        const displayTexture = this.makeProductDisplayTexture(texture.image);
+        material.map = displayTexture || texture;
+        if (displayTexture) texture.dispose();
         material.needsUpdate = true;
         const ratio = texture.image.width / Math.max(1, texture.image.height);
         const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.1 : 1.0);
@@ -560,7 +686,7 @@ class ShoperaVitrineRoom {
 
   getView(name) {
     const views = {
-      store: { position: [0, 2.7, 11.1], look: [0, 1.58, 0.2] },
+      store: { position: [0, 3.05, 13.15], look: [0, 1.68, 0.15] },
       clothing: { position: [0, 2.18, 7.2], look: [0, 1.75, -5.3] },
       caps: { position: [-2.2, 2.05, -0.35], look: [-4.65, 1.85, -0.5] },
       shoes: { position: [2.25, 2.03, -0.15], look: [4.62, 1.62, -0.3] },
