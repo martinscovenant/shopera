@@ -624,27 +624,31 @@ class ShoperaVitrineRoom {
       this.addProductPiece(item, [4.48, y + 0.04, z], [0, -Math.PI / 2, 0], 0.82, 0.52, "shoe");
     });
 
-    // BAGS — a dark rear-wall gallery. One long shelf anchors each row and
-    // leaves enough vertical room for the name/price label below each piece.
-    this.box(9.15, 3.45, 0.1, this.materials.feature, [0, 2.08, 5.91], false);
-    for (const x of [-4.52, 4.52]) {
-      this.box(0.045, 3.38, 0.055, this.materials.brass, [x, 2.08, 5.82], false);
+    // BAGS — move the gallery onto the unused front section of the LEFT
+    // side wall. The positive-Z entrance remains completely open: never put
+    // a full-width panel or shelf across the camera's line into the showroom.
+    this.box(0.1, 3.45, 3.75, this.materials.feature, [-4.91, 2.05, 3.78], false);
+    for (const z of [1.9, 5.66]) {
+      this.box(0.055, 3.38, 0.055, this.materials.brass, [-4.82, 2.05, z], false);
     }
+    for (const y of [0.33, 3.77]) {
+      this.box(0.055, 0.055, 3.82, this.materials.brass, [-4.82, y, 3.78], false);
+    }
+
     const bagColumns = 4;
-    const bagRows = Math.max(1, Math.ceil(groups.bags.length / bagColumns));
-    const bagTop = bagRows >= 3 ? 3.05 : bagRows === 2 ? 2.82 : 2.35;
-    const bagStep = bagRows >= 3 ? 0.94 : 1.34;
-    for (let row = 0; row < bagRows; row += 1) {
-      const itemY = bagTop - row * bagStep;
-      this.shelf([0, itemY - 1.14, 5.66], 8.55, 0);
-    }
+    const bagRows = Math.min(3, Math.max(1, Math.ceil(groups.bags.length / bagColumns)));
+    const bagTop = bagRows >= 3 ? 3.18 : bagRows === 2 ? 2.62 : 1.9;
+    const bagStep = bagRows >= 3 ? 1.08 : 1.22;
     groups.bags.forEach((item, index) => {
       const col = index % bagColumns;
       const row = Math.floor(index / bagColumns);
-      const columnsInRow = Math.min(bagColumns, groups.bags.length - row * bagColumns);
-      const x = columnsInRow === 1 ? 0 : (col - (columnsInRow - 1) / 2) * 2.15;
+      // Four compact positions across the side-wall bay; three rows fit
+      // above the floor without overlapping the labels or the cap display.
+      if (row >= bagRows) return;
+      const z = 2.17 + col * 1.05;
       const y = bagTop - row * bagStep;
-      this.addProductPiece(item, [x, y, 5.52], [0, Math.PI, 0], bagRows >= 3 ? 0.78 : 0.92, bagRows >= 3 ? 0.72 : 0.88, "bag");
+      this.shelf([-4.69, y - 0.61, z], 0.96, Math.PI / 2);
+      this.addProductPiece(item, [-4.42, y, z], [0, Math.PI / 2, 0], 0.74, bagRows >= 3 ? 0.72 : 0.82, "bag");
     });
 
     // OBJECTS & BEAUTY — a lighter, intimate side-wall cabinet at the front
@@ -777,7 +781,7 @@ class ShoperaVitrineRoom {
       hanging: { style: "clothing", width: Math.max(1.7, width * 1.18), height: 0.66 },
       cap: { style: "caps", width: 0.96, height: 0.44 },
       shoe: { style: "shoes", width: 1.02, height: 0.46 },
-      bag: { style: "bags", width: 1.24, height: 0.5 },
+      bag: { style: "bags", width: 1.0, height: 0.5 },
       object: { style: "objects", width: 0.9, height: 0.44 },
     };
     const labelConfig = labelStyles[shape] || { style: "objects", width: Math.max(0.9, width), height: 0.44 };
@@ -938,11 +942,14 @@ class ShoperaVitrineRoom {
 
   getView(name) {
     const views = {
-      store: { position: [0, 3.05, 13.15], look: [0, 1.68, 0.15] },
+      // Start just outside the open entrance and look through the centre,
+      // so the customer sees the room's floor, side displays and feature wall.
+      store: { position: [0, 2.85, 11.4], look: [0, 1.7, -0.15] },
       clothing: { position: [0, 2.18, 7.2], look: [0, 1.75, -5.3] },
       caps: { position: [-2.05, 2.05, -0.25], look: [-4.68, 1.9, -0.55] },
       shoes: { position: [1.75, 2.0, -0.25], look: [4.68, 1.85, -0.15] },
-      bags: { position: [0, 2.08, 2.05], look: [0, 2.05, 5.62] },
+      // Bags now occupy the front bay of the left side wall.
+      bags: { position: [-2.05, 2.12, 3.72], look: [-4.68, 2.05, 3.72] },
       objects: { position: [1.7, 1.95, 4.28], look: [4.68, 1.9, 4.42] },
     };
     return views[name] || views.store;
