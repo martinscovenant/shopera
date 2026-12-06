@@ -7,6 +7,7 @@ import { StorefrontImage } from "@/components/storefront-image";
 import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
 import { VITRINE_WALL_LABELS, type VitrineWall } from "@/modules/vitrine/utils/vitrine-wall";
 import type { StorefrontVitrineProduct } from "@/modules/catalogue/services/storefront";
+import { acquireBodyScrollLock } from "@/shared/storefront/body-scroll-lock";
 
 const EMPTY_OPTION_VALUES: Record<string, string> = {};
 
@@ -197,10 +198,8 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
   useEffect(() => {
     if (!activeProduct) return;
     const desktopModal = window.matchMedia("(min-width: 761px)").matches;
-    const previousOverflow = document.body.style.overflow;
-    if (desktopModal) {
-      document.body.style.overflow = "hidden";
-    } else {
+    const releaseBodyScroll = desktopModal ? acquireBodyScrollLock() : null;
+    if (!desktopModal) {
       const room = roomRef.current;
       window.requestAnimationFrame(() => {
         room?.scrollIntoView({
@@ -221,7 +220,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      if (desktopModal) document.body.style.overflow = previousOverflow;
+      releaseBodyScroll?.();
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [activeProduct, products, selectProduct]);
@@ -278,6 +277,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       amountMinor: selectedVariant.amountMinor,
     }, quantity);
     setAdded(true);
+    // The cart drawer becomes the active surface; remove the product modal so it\n    // cannot leave a second scroll lock or sit underneath the bag overlay.\n    setActiveSlug(null);
   };
 
   const stepProduct = (direction: number) => {
