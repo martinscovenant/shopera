@@ -28,6 +28,11 @@ class ShoperaVitrineRoom {
     this.viewName = "store";
     this.orbitYaw = 0;
     this.orbitPitch = 0;
+    // The enlarged boutique keeps the original fixture relationships while
+    // giving the customer a full-width floor and a long, navigable aisle.
+    this.roomScaleX = 1.65;
+    this.roomScaleZ = 1.65;
+    this.walkOffsetX = 0;
     this.drag = null;
     this.focusTint = null;
 
@@ -73,6 +78,8 @@ class ShoperaVitrineRoom {
 
     this.buildRoom();
     this.buildDisplays();
+    this.scene.scale.set(this.roomScaleX, 1, this.roomScaleZ);
+    this.scene.fog = new THREE.Fog("#d9ccbb", 25, 58);
     this.resize();
     this.bind();
     this.observer = new IntersectionObserver((entries) => {
@@ -926,6 +933,7 @@ class ShoperaVitrineRoom {
         moved: 0,
         startYaw: this.orbitYaw,
         startPitch: this.orbitPitch,
+        startWalkOffsetX: this.walkOffsetX,
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         captured: false,
@@ -949,7 +957,7 @@ class ShoperaVitrineRoom {
 
       if (this.drag.pointerType !== "mouse") {
         // Let a predominantly vertical gesture scroll the document. Horizontal
-        // swipes stay in the canvas and rotate the showroom.
+        // swipes are captured as a walk along the showroom aisle.
         if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.12) {
           this.drag = null;
           return;
@@ -961,13 +969,20 @@ class ShoperaVitrineRoom {
       }
 
       if (!this.drag) return;
-      // The storefront is an open-front architectural display. Keep the
-      // camera inside its viewing arc instead of letting a long drag orbit
-      // around the exterior walls, where the room becomes a dark backside.
+      // Move the camera and its look target together so the customer travels
+      // continuously from the left-hand displays through the centre to the
+      // right-hand displays. A full-width swipe covers the complete aisle.
+      this.walkOffsetX = clamp(
+        this.drag.startWalkOffsetX - (dx / Math.max(1, this.root.clientWidth)) * 12.5,
+        -6.2,
+        6.2,
+      );
+      // Keep only a small optional look-around angle; horizontal gestures are
+      // primarily navigation, not an orbit that can strand the camera outside.
       this.orbitYaw = clamp(
-        this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 1.35,
-        -0.95,
-        0.95,
+        this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 0.16,
+        -0.18,
+        0.18,
       );
       // Pitch is deliberately subtle: large vertical rotations expose the
       // ceiling/floor exterior and push product displays out of view.
@@ -990,6 +1005,16 @@ class ShoperaVitrineRoom {
     };
     this.keyDown = (event) => {
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (this.viewName === "store" && !this.selectedSlug) {
+          event.preventDefault();
+          this.walkOffsetX = clamp(
+            this.walkOffsetX + (event.key === "ArrowRight" ? 2.2 : -2.2),
+            -6.2,
+            6.2,
+          );
+          this.kick();
+          return;
+        }
         const candidates = [...this.meshBySlug.values()].filter((record) =>
           record.group.visible && (this.viewName === "store" || record.item.wall === this.viewName),
         );
@@ -1031,17 +1056,15 @@ class ShoperaVitrineRoom {
   }
 
   getView(name) {
+    // The room is widened and deepened by the parent scene transform. These
+    // stops are world-space positions aligned with each finished display bay.
     const views = {
-      // Start just outside the open entrance and look through the centre,
-      // so the customer sees the room's floor, side displays and feature wall.
-      // Start inside the open entrance so the first frame shows the full
-      // room rather than the back of an entrance wall.
-      store: { position: [0, 2.72, 4.65], look: [0, 1.78, -0.7] },
-      clothing: { position: [0, 2.28, 4.45], look: [0, 1.86, -5.25] },
-      caps: { position: [-2.15, 2.12, 1.0], look: [-4.62, 1.92, -0.65] },
-      shoes: { position: [2.0, 2.08, 0.35], look: [4.62, 1.86, -0.15] },
-      bags: { position: [-2.1, 2.12, 3.78], look: [-4.62, 2.05, 3.78] },
-      objects: { position: [2.0, 1.98, 4.28], look: [4.62, 1.9, 4.42] },
+      store: { position: [0, 2.72, 7.45], look: [0, 1.78, -0.35] },
+      clothing: { position: [0, 2.28, -0.75], look: [0, 1.86, -8.75] },
+      caps: { position: [-4.2, 2.12, -0.1], look: [-7.55, 1.92, -1.1] },
+      shoes: { position: [4.2, 2.08, -0.2], look: [7.55, 1.86, -0.25] },
+      bags: { position: [-4.2, 2.12, 6.6], look: [-7.55, 2.05, 6.6] },
+      objects: { position: [4.2, 1.98, 7.0], look: [7.55, 1.9, 7.3] },
     };
     return views[name] || views.store;
   }
@@ -1052,6 +1075,7 @@ class ShoperaVitrineRoom {
     this.viewName = name;
     this.orbitYaw = 0;
     this.orbitPitch = 0;
+    this.walkOffsetX = 0;
     const view = this.getView(name);
     this.desiredPosition.set(...view.position);
     this.desiredLook.set(...view.look);
@@ -1078,8 +1102,12 @@ class ShoperaVitrineRoom {
       if (itemRecord.label) itemRecord.label.material.opacity = itemSlug === slug ? 1 : 0.24;
     });
 
-    const position = record.group.position;
-    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(record.group.quaternion);
+    const roomScale = new THREE.Vector3(this.roomScaleX, 1, this.roomScaleZ);
+    const position = record.group.position.clone().multiply(roomScale);
+    const normal = new THREE.Vector3(0, 0, 1)
+      .applyQuaternion(record.group.quaternion)
+      .multiply(roomScale)
+      .normalize();
     const smallScreen = window.matchMedia("(max-width: 760px)").matches;
     const focusDistances = { cap: 3.3, shoe: 3.25, bag: 3.45, object: 3.05, "small-object": 2.85, hanging: 2.95 };
     const focusDistance = smallScreen
@@ -1134,7 +1162,9 @@ class ShoperaVitrineRoom {
     const record = this.meshBySlug.get(slug);
     if (!record) return;
     const rect = this.canvas.getBoundingClientRect();
-    const projected = record.group.position.clone().project(this.camera);
+    const projected = record.group.position.clone()
+      .multiply(new THREE.Vector3(this.roomScaleX, 1, this.roomScaleZ))
+      .project(this.camera);
     const startX = rect.left + ((projected.x + 1) / 2) * rect.width;
     const startY = rect.top + ((1 - projected.y) / 2) * rect.height;
     const cartIcon = document.querySelector(".storefront-cart-trigger");
@@ -1198,6 +1228,10 @@ class ShoperaVitrineRoom {
     if (view) {
       const baseLook = new THREE.Vector3(...view.look);
       const basePosition = new THREE.Vector3(...view.position);
+      if (this.viewName === "store") {
+        baseLook.x += this.walkOffsetX;
+        basePosition.x += this.walkOffsetX;
+      }
       const direction = basePosition.sub(baseLook);
       const radius = direction.length();
       direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), this.orbitYaw);
