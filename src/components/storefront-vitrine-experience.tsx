@@ -337,15 +337,11 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           </div>
           <div className="shopera-vitrine-fallback-grid">
             {products.map((product) => (
-              <button type="button" className="shopera-vitrine-fallback-card" key={product.id} onClick={() => selectProduct(product.slug)}>
+              <button type="button" className="shopera-vitrine-fallback-card" key={product.id} aria-label={`View ${product.name}`} onClick={() => selectProduct(product.slug)}>
                 <span className="shopera-vitrine-fallback-image">
                   <StorefrontImage src={product.imageUrl} alt={product.imageAlt} width={480} height={600} />
                 </span>
-                <span className="shopera-vitrine-fallback-meta">
-                  <small>{product.categoryName}</small>
-                  <strong>{product.name}</strong>
-                  <span>{product.priceLabel}</span>
-                </span>
+
               </button>
             ))}
           </div>
