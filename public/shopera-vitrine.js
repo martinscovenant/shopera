@@ -263,69 +263,6 @@ class ShoperaVitrineRoom {
     }
   }
 
-  buildHanger(width) {
-    const hanger = new THREE.Group();
-    // Keep the hanger just behind the garment plane so the fabric naturally
-    // covers the centre while the wooden shoulders remain visible at the neck.
-    hanger.position.set(0, 0, -0.075);
-
-    const wood = new THREE.MeshStandardMaterial({
-      color: "#b8793e",
-      roughness: 0.48,
-      metalness: 0.02,
-    });
-    const brass = new THREE.MeshStandardMaterial({
-      color: "#b8955d",
-      metalness: 0.82,
-      roughness: 0.26,
-    });
-
-    const addBar = (start, end, radius, material) => {
-      const from = new THREE.Vector3(...start);
-      const to = new THREE.Vector3(...end);
-      const direction = new THREE.Vector3().subVectors(to, from);
-      const bar = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, direction.length(), 12),
-        material,
-      );
-      bar.position.copy(from).add(to).multiplyScalar(0.5);
-      bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
-      bar.castShadow = true;
-      hanger.add(bar);
-    };
-
-    // A broad wooden shoulder frame, rather than the thin wire triangle.
-    // Its width follows the displayed garment so it reads as a real coat hanger.
-    const half = width * 0.43;
-    const shoulderY = 0.405;
-    const neckY = 0.655;
-    addBar([-half, shoulderY, 0], [0, neckY, 0], 0.043, wood);
-    addBar([0, neckY, 0], [half, shoulderY, 0], 0.043, wood);
-    addBar([-half, shoulderY, 0], [half, shoulderY, 0], 0.022, wood);
-
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.055), wood);
-    neck.position.set(0, neckY - 0.015, 0);
-    neck.castShadow = true;
-    hanger.add(neck);
-
-    // A metal hook with an open curl, centred on the brass rail.
-    const hookCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, neckY + 0.015, 0.005),
-      new THREE.Vector3(0, 0.735, 0.005),
-      new THREE.Vector3(0.025, 0.79, 0.005),
-      new THREE.Vector3(0.085, 0.785, 0.005),
-      new THREE.Vector3(0.105, 0.735, 0.005),
-      new THREE.Vector3(0.078, 0.695, 0.005),
-    ]);
-    const hook = new THREE.Mesh(
-      new THREE.TubeGeometry(hookCurve, 24, 0.014, 8, false),
-      brass,
-    );
-    hook.castShadow = true;
-    hanger.add(hook);
-    return hanger;
-  }
-
   plane(width, height, material, position, rotation = [0, 0, 0]) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.position.set(...position);
@@ -562,9 +499,13 @@ class ShoperaVitrineRoom {
     groups.clothing.forEach((item, index) => {
       const count = groups.clothing.length;
       const x = count <= 1 ? 0 : -3.65 + (index * 7.3) / (count - 1);
-      // The cut-out includes the hanger hook near the top of the image.
-      // Place its opaque top edge at the centre line of the brass rail.
-      this.addProductPiece(item, [x, 1.99, -5.33], [0, 0, 0], 0.92, 1.38, "hanging");
+      // Each room cut-out already contains the garment's wooden hanger and hook.
+      // Use the full hanger-to-hem image at a readable scale. The hook's curved
+      // lower section meets the brass rail at y=2.62; no second hanger is added.
+      const garmentHeight = 1.95;
+      const garmentTop = 2.86;
+      const garmentCentre = garmentTop - garmentHeight / 2;
+      this.addProductPiece(item, [x, garmentCentre, -5.33], [0, 0, 0], 1.5, garmentHeight, "hanging");
     });
 
     groups.caps.forEach((item, index) => {
@@ -629,12 +570,6 @@ class ShoperaVitrineRoom {
     mesh.userData.slug = item.slug;
     group.add(mesh);
 
-    // Draw a matching full-size wooden hanger behind every garment. This makes
-    // the hanger legible at showroom distance, including for products whose
-    // cut-out includes only a small hanger or no hanger at all.
-    const hanger = shape === "hanging" ? this.buildHanger(width) : null;
-    if (hanger) group.add(hanger);
-
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(width * 1.15, height * 1.08),
       new THREE.MeshBasicMaterial({
@@ -663,9 +598,8 @@ class ShoperaVitrineRoom {
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;
         const ratio = imageWidth / Math.max(1, imageHeight);
-        const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.1 : 1.0);
+        const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.62 : 1.0);
         mesh.scale.x = nextWidth / width;
-        if (hanger) hanger.scale.x = nextWidth / width;
         this.kick();
       },
       undefined,
