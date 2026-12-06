@@ -28,17 +28,27 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(renderer).not.toContain(
       'this.plane(10, 4.2, wall, [0, 2.05, 6], [0, Math.PI, 0]);',
     );
+    // The current room is scaled out and its entry camera is intentionally
+    // set farther back so the customer sees more of the boutique at once.
     expect(renderer).toContain(
-      "store: { position: [0, 2.72, 4.65], look: [0, 1.78, -0.7] }",
+      "store: { position: [0, 2.72, 7.45], look: [0, 1.78, -0.35] }",
     );
-    expect(renderer).toContain("width < 760 ? 59 : 56");
+    expect(renderer).toContain(
+      "new THREE.PerspectiveCamera(this.isSmall ? 59 : 56, 1, 0.1, 55)",
+    );
   });
 
   it("allows customers to look around without leaving the showroom view", () => {
-    expect(renderer).toContain("-0.95");
-    expect(renderer).toContain("0.95");
-    expect(renderer).toContain("-0.22");
-    expect(renderer).toContain("0.24");
+    // A horizontal drag travels along the active aisle, while camera yaw and
+    // pitch stay tightly bounded so the customer cannot rotate outside the room.
+    expect(renderer).toContain(
+      "this.walkOffsetX = clamp(this.drag.startWalkOffsetX - swipeDistance, -7.15, 7.15)",
+    );
+    expect(renderer).toContain(
+      "const swipeDistance = (dx / Math.max(1, this.root.clientWidth)) * 15.2",
+    );
+    expect(renderer).toContain("        -0.18,\n        0.18,");
+    expect(renderer).toContain("        -0.22,\n        0.24,");
   });
 
   it("renders the room before reporting the 3D scene ready", () => {
