@@ -1089,12 +1089,12 @@ class ShoperaVitrineRoom {
         pointerType: event.pointerType,
         captured: false,
       };
-      // Mouse drags capture immediately. Touch is left to the browser until
-      // the gesture is clearly horizontal, so vertical swipes can scroll.
-      if (event.pointerType === "mouse") {
-        this.canvas.setPointerCapture?.(event.pointerId);
-        this.drag.captured = true;
-      }
+      // Capture the gesture immediately for both mouse and touch. The
+      // canvas has touch-action:none, so horizontal swipes remain owned by
+      // the showroom instead of being cancelled by browser page scrolling.
+      this.canvas.setPointerCapture?.(event.pointerId);
+      this.drag.captured = true;
+      event.preventDefault();
       this.kick();
     };
     this.pointerMove = (event) => {
@@ -1106,20 +1106,8 @@ class ShoperaVitrineRoom {
       const dy = event.clientY - this.drag.y;
       this.drag.moved = Math.max(this.drag.moved, Math.hypot(dx, dy));
 
-      if (this.drag.pointerType !== "mouse") {
-        // Let a predominantly vertical gesture scroll the document. Horizontal
-        // swipes are captured as a walk along the showroom aisle.
-        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.12) {
-          this.drag = null;
-          return;
-        }
-        if (!this.drag.captured && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.12) {
-          this.canvas.setPointerCapture?.(this.drag.pointerId);
-          this.drag.captured = true;
-        }
-      }
-
       if (!this.drag) return;
+      if (this.drag.pointerType !== "mouse") event.preventDefault();
       // Move the camera and its look target together so the customer travels
       // continuously from the left-hand displays through the centre to the
       // right-hand displays. A full-width swipe covers the complete aisle.
