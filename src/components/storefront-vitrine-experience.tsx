@@ -360,7 +360,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           className="shopera-vitrine-canvas"
           data-vitrine-canvas
           tabIndex={0}
-          aria-label="Interactive Shopera showroom. Use the left and right arrow keys to move between products, then press Enter to open product details."
+          aria-label="Interactive Shopera showroom. Drag or swipe left and right to walk the main aisle. Arrow keys move through the aisle or the selected display; press Enter to open a product."
           aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
         />
         <div className="shopera-vitrine-mast" aria-hidden="true">
