@@ -903,10 +903,9 @@ class ShoperaVitrineRoom {
     mesh.rotation.z = shape === "shoe" ? -0.065 : shape === "bag" ? 0.025 : 0;
     group.add(mesh);
 
-    if (shape === "hanging") {
-      // A real, separate wooden/brass hanger sits behind the garment image.
-      // It remains visible through transparent cut-outs and is never baked
-      // into or clipped by the product photograph.
+    if (shape === "hanging" && item.slug === "ember-splatter-bomber-jacket") {
+      // The three patchwork jacket cut-outs already include their wooden
+      // hangers. Only the Ember bomber needs this separate hanger fixture.
       const hangerMaterial = new THREE.MeshStandardMaterial({
         color: "#b8955d",
         metalness: 0.62,
