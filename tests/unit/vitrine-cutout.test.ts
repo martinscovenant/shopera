@@ -1,20 +1,68 @@
 import { describe, expect, it } from "vitest";
 import { getVitrineRoomCutout } from "../../src/modules/vitrine/utils/vitrine-cutout";
 
+const catalogueSlugs = [
+  "white-chunky-platform-sneakers",
+  "pink-white-chunky-sneakers",
+  "blush-pointed-toe-stiletto-pumps",
+  "black-embellished-buckle-pumps",
+  "geometric-pattern-slide-sandals",
+  "black-cross-strap-slide-sandals",
+  "white-lilac-court-sneakers",
+  "white-black-retro-low-top-sneakers",
+  "navy-white-panelled-low-top-sneakers",
+  "embroidered-letter-baseball-cap",
+  "cranberry-embroidered-dad-cap",
+  "cream-olive-two-tone-cap",
+  "blush-woven-straw-fedora",
+  "black-eyelet-bucket-hat",
+  "black-sport-knit-beanie",
+  "black-logo-cuffed-beanie",
+  "chocolate-felt-cowboy-hat",
+  "rust-crochet-beanie",
+  "black-gold-hardware-shoulder-bag",
+  "black-nylon-shoulder-bag",
+  "ivory-mini-shoulder-bag",
+  "black-structured-tote",
+  "blush-mini-backpack",
+  "ruched-shoulder-bag",
+  "polygonal-metal-optical-frames",
+  "black-blush-cat-eye-frames",
+  "floral-chain-optical-frames",
+  "decorative-temple-optical-frames",
+  "clear-grey-cat-eye-frames",
+  "square-acetate-optical-frames",
+  "black-embellished-square-frames",
+  "gold-green-lens-sunglasses",
+  "two-piece-leather-belt-set",
+  "oversized-black-satin-bow-clip",
+  "silver-shark-statement-ring",
+  "woven-leather-metal-bead-bracelet",
+  "matte-black-skull-bead-bracelet-set",
+  "tree-detail-braided-bracelet",
+  "black-ring-pendant-necklace",
+  "silver-spider-pendant-necklace",
+  "black-cross-pendant-necklace",
+  "mens-mixed-metal-jewellery-set",
+  "mens-smartwatch",
+  "mens-bar-pendant-necklace-set"
+];
+
 describe("Vitrine room cut-outs", () => {
-  it.each([
-    "carnival-patchwork-denim-jacket",
-    "ember-splash-bomber-jacket",
-    "jazz-club-patchwork-hooded-jacket",
-    "patchwork-heritage-denim-jacket",
-  ])("maps %s to its dedicated transparent room artwork", (slug) => {
+  it.each(catalogueSlugs)("maps %s to a dedicated transparent room image", (slug) => {
     const cutout = getVitrineRoomCutout(slug);
 
     expect(cutout).not.toBeNull();
     expect(cutout?.imageUrl).toMatch(/^\/products\/vitrine-cutouts\/.+\.webp$/);
   });
 
-  it("leaves other catalogue products on their existing primary image", () => {
+  it("covers the complete 44-product Vitrine test catalogue", () => {
+    expect(catalogueSlugs).toHaveLength(44);
+    expect(new Set(catalogueSlugs).size).toBe(44);
+    expect(catalogueSlugs.every((slug) => getVitrineRoomCutout(slug) !== null)).toBe(true);
+  });
+
+  it("leaves products without a dedicated room image on their original catalogue media", () => {
     expect(getVitrineRoomCutout("unmapped-product")).toBeNull();
   });
 });
