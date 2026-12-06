@@ -48,6 +48,15 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(firstRender).toBeLessThan(readyEvent);
   });
 
+  it("fits the full Objects & Accessories catalogue inside the five-tier display", () => {
+    expect(renderer).toContain("const objectColumns = 4;");
+    expect(renderer).toContain("const objectRowCount = Math.ceil(groups.objects.length / objectColumns);");
+    expect(renderer).toContain("const objectTop = 3.24;");
+    expect(renderer).toContain("const objectRowStep = 0.59;");
+    expect(renderer).toContain('"small-object",');
+    expect(renderer).toContain('"small-object": 1.34');
+  });
+
   it("shows the product grid only as a recovery fallback when WebGL is unavailable", () => {
     expect(experience).toContain("{!sceneReady ? (");
     expect(experience).toContain(
