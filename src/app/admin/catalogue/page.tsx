@@ -1,5 +1,6 @@
 import { assertLocalAdminAccess } from "@/shared/config/local-admin-guard";
 import {
+  activateProductAction,
   addProductMediaAction,
   archiveProductAction,
   createBrandAction,
@@ -144,6 +145,15 @@ export default async function CatalogueAdminPage() {
                   </div>
                 )}
                 <div className="admin-product-tools">
+                  {product.status === "draft" && (
+                    <div>
+                      <form action={activateProductAction}>
+                        <input type="hidden" name="productId" value={product.id} />
+                        <button className="admin-button" type="submit">Publish to storefront</button>
+                      </form>
+                      <p className="admin-help">Publishing requires an active variant, a product image and a price in the active Nigeria / NGN default price list.</p>
+                    </div>
+                  )}
                   <details className="admin-inline-details">
                     <summary>Add variant</summary>
                     <form action={createProductVariantAction} className="admin-form admin-inline-form">
