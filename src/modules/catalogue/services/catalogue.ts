@@ -3,6 +3,11 @@ import { db } from "@/shared/database/client";
 import {
   brands,
   categories,
+  currencies,
+  marketCurrencies,
+  marketPriceEntries,
+  marketPriceLists,
+  markets,
   productMedia,
   productVariants,
   products,
@@ -126,6 +131,83 @@ export async function addProductMedia(input: unknown) {
       .returning();
 
     return media;
+  });
+}
+
+export async function activateProduct(productId: string) {
+  return db.transaction(async (transaction) => {
+    const [product] = await transaction
+      .select({
+        id: products.id,
+        status: products.status,
+        categoryId: products.categoryId,
+      })
+      .from(products)
+      .where(eq(products.id, productId))
+      .for("update")
+      .limit(1);
+
+    if (!product) throw new Error("Product not found");
+    if (product.status === "archived") {
+      throw new Error("Archived products cannot be published");
+    }
+    if (product.status === "active") return product;
+
+    const [category] = await transaction
+      .select({ isActive: categories.isActive })
+      .from(categories)
+      .where(eq(categories.id, product.categoryId))
+      .limit(1);
+    if (!category?.isActive) {
+      throw new Error("Activate the product category before publishing this product");
+    }
+
+    const [media] = await transaction
+      .select({ id: productMedia.id })
+      .from(productMedia)
+      .where(eq(productMedia.productId, productId))
+      .limit(1);
+    if (!media) {
+      throw new Error("Add at least one product image before publishing");
+    }
+
+    const [pricedActiveVariant] = await transaction
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .innerJoin(marketPriceEntries, eq(marketPriceEntries.variantId, productVariants.id))
+      .innerJoin(marketPriceLists, eq(marketPriceLists.id, marketPriceEntries.priceListId))
+      .innerJoin(markets, eq(markets.id, marketPriceLists.marketId))
+      .innerJoin(currencies, eq(currencies.code, marketPriceLists.currencyCode))
+      .innerJoin(marketCurrencies, and(
+        eq(marketCurrencies.marketId, marketPriceLists.marketId),
+        eq(marketCurrencies.currencyCode, marketPriceLists.currencyCode),
+      ))
+      .where(and(
+        eq(productVariants.productId, productId),
+        eq(productVariants.isActive, true),
+        eq(marketPriceLists.isDefault, true),
+        eq(marketPriceLists.isActive, true),
+        eq(markets.code, "NG"),
+        eq(markets.isActive, true),
+        eq(marketPriceLists.currencyCode, "NGN"),
+        eq(currencies.isActive, true),
+        eq(marketCurrencies.isEnabled, true),
+      ))
+      .limit(1);
+
+    if (!pricedActiveVariant) {
+      throw new Error(
+        "Add an active product variant and its price in the active Nigeria / NGN default price list before publishing",
+      );
+    }
+
+    const [activated] = await transaction
+      .update(products)
+      .set({ status: "active", updatedAt: new Date() })
+      .where(eq(products.id, productId))
+      .returning();
+
+    return activated;
   });
 }
 
