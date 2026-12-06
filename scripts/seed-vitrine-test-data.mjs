@@ -104,6 +104,16 @@ function stableHash(value) {
   return hash >>> 0;
 }
 
+function buildTestSku(productSlug, suffix) {
+  const safeSlug = productSlug
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 24);
+  const slugHash = stableHash(productSlug).toString(36).toUpperCase();
+  return `TEST-${safeSlug}-${slugHash}-${suffix}`.slice(0, 64);
+}
+
 function getSamplePriceNgn(product) {
   const prices = PRICE_BANDS_NGN[product.categorySlug];
   if (!prices) throw new Error(`No sample NGN price band for ${product.categorySlug}`);
@@ -325,7 +335,7 @@ try {
                sku = COALESCE(sku, $3),
                updated_at = NOW()
            WHERE id = $1`,
-          [row.id, JSON.stringify(values), `TEST-${item.slug.slice(0, 38).toUpperCase()}-EXISTING`],
+          [row.id, JSON.stringify(values), buildTestSku(item.slug, `EX-${row.id.replaceAll("-", "").slice(0, 10).toUpperCase()}`)],
         );
         variantsUpdated += 1;
       } else if (!row.sku) {
@@ -333,7 +343,7 @@ try {
           `UPDATE product_variants
            SET sku = $2, updated_at = NOW()
            WHERE id = $1`,
-          [row.id, `TEST-${item.slug.slice(0, 38).toUpperCase()}-EXISTING`],
+          [row.id, buildTestSku(item.slug, `EX-${row.id.replaceAll("-", "").slice(0, 10).toUpperCase()}`)],
         );
         variantsUpdated += 1;
       }
@@ -345,7 +355,7 @@ try {
       const key = optionKey(values);
       if (!current.has(key)) {
         sequence += 1;
-        const sku = `TEST-${item.slug.slice(0, 38).toUpperCase()}-${String(sequence).padStart(2, "0")}`;
+        const sku = buildTestSku(item.slug, String(sequence).padStart(2, "0"));
         const inserted = await client.query(
           `INSERT INTO product_variants (product_id, sku, option_values, is_active)
            VALUES ($1, $2, $3::jsonb, true)
