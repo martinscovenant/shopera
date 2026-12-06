@@ -296,7 +296,11 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           title: product.name,
           category: product.categoryName,
           wall: product.wall,
-          image: product.imageUrl,
+          // Dedicated transparent cut-outs affect the room only. The product panel,
+          // fallback catalogue, cart and checkout continue using product.imageUrl.
+          image: product.vitrineImageUrl ?? product.imageUrl,
+          isCutout: Boolean(product.vitrineImageUrl),
+          hasHanger: Boolean(product.vitrineImageUrl && product.vitrineImageHasHanger),
           price: product.priceLabel,
         })))}
         role="region"

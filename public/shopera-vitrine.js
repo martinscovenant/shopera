@@ -607,7 +607,9 @@ class ShoperaVitrineRoom {
     mesh.userData.slug = item.slug;
     group.add(mesh);
 
-    const hanger = shape === "hanging" ? this.buildHanger(width) : null;
+    // Some dedicated garment cut-outs include their own wooden hanger.
+    // Draw a room hanger only for pieces (such as the Ember bomber) that do not.
+    const hanger = shape === "hanging" && !item.hasHanger ? this.buildHanger(width) : null;
     if (hanger) group.add(hanger);
 
     const shadow = new THREE.Mesh(
@@ -631,7 +633,9 @@ class ShoperaVitrineRoom {
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
         const imageWidth = texture.image.width;
         const imageHeight = texture.image.height;
-        const displayTexture = this.makeProductDisplayTexture(texture.image);
+        // Shopera Vitrine cut-outs already have a real transparent alpha channel.
+        // Keep it intact instead of running the studio-background key over the garment.
+        const displayTexture = item.isCutout ? null : this.makeProductDisplayTexture(texture.image);
         material.map = displayTexture || texture;
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;

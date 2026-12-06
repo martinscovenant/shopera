@@ -19,6 +19,7 @@ import {
   summarizeStorefrontPrices,
 } from "../utils/storefront-price";
 import { sortStorefrontProducts, type StorefrontSort } from "../utils/storefront-sort";
+import { getVitrineRoomCutout } from "@/modules/vitrine/utils/vitrine-cutout";
 
 export interface StorefrontCategory {
   id: string;
@@ -69,6 +70,10 @@ export interface StorefrontVitrineProduct extends StorefrontProductDetail {
   imageAlt: string;
   priceLabel: string;
   compareAtLabel: string | null;
+  /** Transparent cut-out used only in the 3D room; catalogue media remains authoritative elsewhere. */
+  vitrineImageUrl: string | null;
+  /** Three cut-outs already include a wooden hanger; the Ember bomber needs the room hanger. */
+  vitrineImageHasHanger: boolean;
 }
 
 /**
@@ -511,6 +516,8 @@ export async function listStorefrontVitrineProducts(
       };
     });
 
+    const roomCutout = getVitrineRoomCutout(product.slug);
+
     return [{
       id: product.id,
       name: product.name,
@@ -519,8 +526,12 @@ export async function listStorefrontVitrineProducts(
       categoryName: product.categoryName,
       categorySlug: product.categorySlug,
       brandName: product.brandName,
+      // Keep the merchant's actual product photo for the catalogue, gallery,
+      // cart and checkout. Only the Vitrine canvas receives its transparent cut-out.
       imageUrl: firstMedia.url,
       imageAlt: firstMedia.altText ?? product.name,
+      vitrineImageUrl: roomCutout?.imageUrl ?? null,
+      vitrineImageHasHanger: roomCutout?.hasHanger ?? false,
       priceLabel: priceSummary.label,
       compareAtLabel: priceSummary.compareAtLabel,
       media: orderedMedia.slice(0, 12).map(({ id, url, altText, isPrimary }) => ({
