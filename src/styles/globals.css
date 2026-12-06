@@ -1579,7 +1579,6 @@ h1,h2,h3,p { margin-top:0; }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(12px, 2vw, 24px);
 }
-.shopera-vitrine-room-shell.is-ready + .shopera-vitrine-fallback { display: none; }
 .shopera-vitrine-fallback-card {
   display: grid;
   min-width: 0;
