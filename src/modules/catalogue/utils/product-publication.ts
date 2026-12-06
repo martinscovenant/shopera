@@ -2,7 +2,7 @@ export interface ProductPublicationReadiness {
   categoryIsActive: boolean;
   hasProductImage: boolean;
   hasActiveVariant: boolean;
-  hasActiveNigeriaNgnPrice: boolean;
+  hasPricesForAllActiveVariants: boolean;
 }
 
 /**
@@ -23,9 +23,9 @@ export function getProductPublicationBlockers(
   if (!readiness.hasActiveVariant) {
     blockers.push("Add at least one active product variant");
   }
-  if (!readiness.hasActiveNigeriaNgnPrice) {
+  if (!readiness.hasPricesForAllActiveVariants) {
     blockers.push(
-      "Add a price for an active variant in the active Nigeria / NGN default price list",
+      "Add a price for every active variant in the active Nigeria / NGN default price list",
     );
   }
 
