@@ -137,8 +137,7 @@ class ShoperaVitrineRoom {
       const sourceHeight = source.naturalHeight || source.height;
       if (!sourceWidth || !sourceHeight) return null;
 
-      // Keep image processing bounded so large catalogue photos do not stall
-      // the first room render on phones or lower-powered devices.
+      // Bound canvas work for phones and lower-powered devices.
       const scale = Math.min(1, 560 / Math.max(sourceWidth, sourceHeight));
       const width = Math.max(1, Math.round(sourceWidth * scale));
       const height = Math.max(1, Math.round(sourceHeight * scale));
@@ -152,22 +151,20 @@ class ShoperaVitrineRoom {
       const frame = context.getImageData(0, 0, width, height);
       const pixels = frame.data;
       const sampleCorner = (left, top) => {
-        const totals = [0, 0, 0];
-        let samples = 0;
-        for (let y = 0; y < Math.min(6, height); y += 1) {
-          for (let x = 0; x < Math.min(6, width); x += 1) {
-            const px = (top ? height - 1 - y : y);
-            const py = (left ? width - 1 - x : x);
+        const samples = [];
+        for (let y = 0; y < Math.min(10, height); y += 1) {
+          for (let x = 0; x < Math.min(10, width); x += 1) {
+            const px = top ? height - 1 - y : y;
+            const py = left ? width - 1 - x : x;
             const offset = (px * width + py) * 4;
-            totals[0] += pixels[offset];
-            totals[1] += pixels[offset + 1];
-            totals[2] += pixels[offset + 2];
-            samples += 1;
+            samples.push([pixels[offset], pixels[offset + 1], pixels[offset + 2]]);
           }
         }
-        return totals.map((value) => value / Math.max(1, samples));
+        return [0, 1, 2].map((channel) => {
+          const values = samples.map((sample) => sample[channel]).sort((x, y) => x - y);
+          return values[Math.floor(values.length / 2)] || 0;
+        });
       };
-
       const corners = [
         sampleCorner(false, false),
         sampleCorner(true, false),
@@ -184,36 +181,27 @@ class ShoperaVitrineRoom {
           corner[2] - background[2],
         ),
       ));
-      const backgroundBrightness = (background[0] + background[1] + background[2]) / 3;
-      const backgroundSpread = Math.max(...background) - Math.min(...background);
 
-      // Only key a consistent, bright, nearly neutral studio backdrop.
-      // Coloured/scenic photos are preserved exactly as supplied.
-      if (backgroundBrightness < 205 || backgroundSpread > 34 || cornerVariation > 42) {
-        return null;
-      }
-
+      // Only key a consistent studio backdrop shared by all four corners.
+      // It may be white, cream, grey or dark; saturated/varied scenes are
+      // preserved rather than risking removal of the garment itself.
+      if (cornerVariation > 34) return null;
+      const tolerance = clamp(28 + cornerVariation * 0.9, 30, 48);
       const total = width * height;
       const visited = new Uint8Array(total);
       const queue = new Int32Array(total);
       let head = 0;
       let tail = 0;
-      const isBackdrop = (index) => {
+      const colourDistance = (index) => {
         const offset = index * 4;
-        const red = pixels[offset];
-        const green = pixels[offset + 1];
-        const blue = pixels[offset + 2];
-        const brightness = (red + green + blue) / 3;
-        const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
-        const distance = Math.hypot(
-          red - background[0],
-          green - background[1],
-          blue - background[2],
+        return Math.hypot(
+          pixels[offset] - background[0],
+          pixels[offset + 1] - background[1],
+          pixels[offset + 2] - background[2],
         );
-        return brightness > 184 && spread < 48 && distance < 76;
       };
       const enqueue = (index) => {
-        if (index < 0 || index >= total || visited[index] || !isBackdrop(index)) return;
+        if (index < 0 || index >= total || visited[index] || colourDistance(index) > tolerance) return;
         visited[index] = 1;
         queue[tail] = index;
         tail += 1;
@@ -229,8 +217,7 @@ class ShoperaVitrineRoom {
       }
 
       while (head < tail) {
-        const index = queue[head];
-        head += 1;
+        const index = queue[head++];
         const offset = index * 4;
         pixels[offset + 3] = 0;
         const x = index % width;
@@ -241,7 +228,29 @@ class ShoperaVitrineRoom {
         if (y + 1 < height) enqueue(index + width);
       }
 
-      if (tail < total * 0.012) return null;
+      // Lightly feather pixels bordering the removed backdrop to avoid a
+      // hard rectangular halo around the garment silhouette.
+      const feather = 24;
+      for (let index = 0; index < total; index += 1) {
+        if (visited[index]) continue;
+        const x = index % width;
+        const y = Math.floor(index / width);
+        const touchesBackdrop =
+          (x > 0 && visited[index - 1])
+          || (x + 1 < width && visited[index + 1])
+          || (y > 0 && visited[index - width])
+          || (y + 1 < height && visited[index + width]);
+        if (!touchesBackdrop) continue;
+        const distance = colourDistance(index);
+        if (distance < tolerance + feather) {
+          const offset = index * 4;
+          const softness = clamp((distance - tolerance) / feather, 0, 1);
+          pixels[offset + 3] = Math.round(pixels[offset + 3] * softness);
+        }
+      }
+
+      // Ignore tiny accidental edge matches rather than changing a product.
+      if (tail < total * 0.018) return null;
       context.putImageData(frame, 0, 0);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -252,6 +261,50 @@ class ShoperaVitrineRoom {
       // Cross-origin images without canvas permission keep their original map.
       return null;
     }
+  }
+
+  buildHanger(width) {
+    const hanger = new THREE.Group();
+    hanger.position.set(0, 0, -0.035);
+    const brass = new THREE.MeshStandardMaterial({
+      color: "#b8955d",
+      metalness: 0.78,
+      roughness: 0.3,
+    });
+    const addWire = (start, end, radius = 0.012) => {
+      const from = new THREE.Vector3(...start);
+      const to = new THREE.Vector3(...end);
+      const direction = new THREE.Vector3().subVectors(to, from);
+      const wire = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
+        brass,
+      );
+      wire.position.copy(from).add(to).multiplyScalar(0.5);
+      wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      wire.castShadow = true;
+      hanger.add(wire);
+    };
+
+    const half = width * 0.39;
+    const peak = width * 0.34;
+    addWire([-half, 0.43, 0], [0, 0.69, 0], 0.014);
+    addWire([0, 0.69, 0], [half, 0.43, 0], 0.014);
+    addWire([-half, 0.43, 0], [half, 0.43, 0], 0.01);
+
+    const hookCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0.68, 0),
+      new THREE.Vector3(0, 0.82, 0),
+      new THREE.Vector3(0.055, 0.87, 0),
+      new THREE.Vector3(0.105, 0.83, 0),
+      new THREE.Vector3(0.09, 0.76, 0),
+    ]);
+    const hook = new THREE.Mesh(
+      new THREE.TubeGeometry(hookCurve, 18, 0.012, 7, false),
+      brass,
+    );
+    hook.castShadow = true;
+    hanger.add(hook);
+    return hanger;
   }
 
   plane(width, height, material, position, rotation = [0, 0, 0]) {
@@ -491,14 +544,6 @@ class ShoperaVitrineRoom {
       const count = groups.clothing.length;
       const x = count <= 1 ? 0 : -3.65 + (index * 7.3) / (count - 1);
       this.addProductPiece(item, [x, 1.78, -5.33], [0, 0, 0], 0.92, 1.38, "hanging");
-      // A small brass hanger hook above the garment.
-      const hook = new THREE.Mesh(
-        new THREE.TorusGeometry(0.075, 0.012, 8, 18, Math.PI),
-        this.materials.brass,
-      );
-      hook.position.set(x, 2.5, -5.3);
-      hook.rotation.x = Math.PI / 2;
-      this.scene.add(hook);
     });
 
     groups.caps.forEach((item, index) => {
@@ -563,6 +608,9 @@ class ShoperaVitrineRoom {
     mesh.userData.slug = item.slug;
     group.add(mesh);
 
+    const hanger = shape === "hanging" ? this.buildHanger(width) : null;
+    if (hanger) group.add(hanger);
+
     const shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(width * 1.15, height * 1.08),
       new THREE.MeshBasicMaterial({
@@ -582,13 +630,16 @@ class ShoperaVitrineRoom {
       (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+        const imageWidth = texture.image.width;
+        const imageHeight = texture.image.height;
         const displayTexture = this.makeProductDisplayTexture(texture.image);
         material.map = displayTexture || texture;
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;
-        const ratio = texture.image.width / Math.max(1, texture.image.height);
+        const ratio = imageWidth / Math.max(1, imageHeight);
         const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.1 : 1.0);
         mesh.scale.x = nextWidth / width;
+        if (hanger) hanger.scale.x = nextWidth / width;
         this.kick();
       },
       undefined,
@@ -641,13 +692,19 @@ class ShoperaVitrineRoom {
       this.drag = {
         x: event.clientX,
         y: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
         moved: 0,
         startYaw: this.orbitYaw,
         startPitch: this.orbitPitch,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+        captured: false,
       };
-      this.canvas.setPointerCapture?.(event.pointerId);
+      // Mouse drags capture immediately. Touch is left to the browser until
+      // the gesture is clearly horizontal, so vertical swipes can scroll.
+      if (event.pointerType === "mouse") {
+        this.canvas.setPointerCapture?.(event.pointerId);
+        this.drag.captured = true;
+      }
       this.kick();
     };
     this.pointerMove = (event) => {
@@ -658,6 +715,21 @@ class ShoperaVitrineRoom {
       const dx = event.clientX - this.drag.x;
       const dy = event.clientY - this.drag.y;
       this.drag.moved = Math.max(this.drag.moved, Math.hypot(dx, dy));
+
+      if (this.drag.pointerType !== "mouse") {
+        // Let a predominantly vertical gesture scroll the document. Horizontal
+        // swipes stay in the canvas and rotate the showroom.
+        if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 1.12) {
+          this.drag = null;
+          return;
+        }
+        if (!this.drag.captured && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.12) {
+          this.canvas.setPointerCapture?.(this.drag.pointerId);
+          this.drag.captured = true;
+        }
+      }
+
+      if (!this.drag) return;
       this.orbitYaw = this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 1.85;
       this.orbitPitch = clamp(this.drag.startPitch + (dy / Math.max(1, this.root.clientHeight)) * 0.48, -0.22, 0.34);
       this.kick();
@@ -666,7 +738,7 @@ class ShoperaVitrineRoom {
       if (!this.drag) return;
       const moved = this.drag.moved;
       this.drag = null;
-      if (moved < 8) {
+      if (event.type !== "pointercancel" && moved < 8) {
         const item = this.pick(event);
         if (item) emit(this.root, "shopera-vitrine:select", { slug: item.slug });
       }
@@ -727,10 +799,11 @@ class ShoperaVitrineRoom {
 
     const position = record.group.position;
     const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(record.group.quaternion);
+    const smallScreen = window.matchMedia("(max-width: 760px)").matches;
     this.desiredLook.copy(position);
     this.desiredLook.y = Math.max(1.15, position.y);
-    this.desiredPosition.copy(position).addScaledVector(normal, 3.5);
-    this.desiredPosition.y = Math.max(1.8, position.y + 0.32);
+    this.desiredPosition.copy(position).addScaledVector(normal, smallScreen ? 4.6 : 3.5);
+    this.desiredPosition.y = Math.max(smallScreen ? 2.05 : 1.8, position.y + (smallScreen ? 0.48 : 0.32));
     if (record.item.wall === "caps") this.desiredPosition.x += 1.2;
     if (record.item.wall === "shoes") this.desiredPosition.x -= 1.2;
     this.orbitYaw = 0;
