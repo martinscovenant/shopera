@@ -116,55 +116,54 @@ class ShoperaVitrineRoom {
   textTexture(title, subtitle, tone = "light") {
     const canvas = document.createElement("canvas");
     canvas.width = 1200;
-    canvas.height = 320;
+    canvas.height = 360;
     const context = canvas.getContext("2d");
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.textAlign = "center";
     context.textBaseline = "middle";
 
-    // Clothing is displayed against the deep-green feature wall; the other
-    // displays sit against lighter plaster. Keep each label legible without
-    // adding a backing card or changing the product's transparent artwork.
+    // Clothing sits against the deep-green feature wall; the other
+    // displays use the darker ink colour against the light plaster.
+    // This is text-only artwork: the canvas remains fully transparent.
     const palette = tone === "light"
-      ? { title: "#f5eee3", price: "#d9bd8c", rule: "#b8955d", shadow: "rgba(0, 0, 0, 0.38)" }
+      ? { title: "#fff8ed", price: "#e2c18b", rule: "#c49a5b", shadow: "rgba(0, 0, 0, 0.48)" }
       : { title: "#49372d", price: "#8c6848", rule: "#c2a477", shadow: "rgba(255, 255, 255, 0.22)" };
 
     const fitText = (value, font, maxWidth, maxLength = 64) => {
       let result = String(value ?? "").trim().slice(0, maxLength);
       context.font = font;
-      while (result.length > 10 && context.measureText(result).width > maxWidth) {
+      while (result.length > 8 && context.measureText(result).width > maxWidth) {
         result = `${result.slice(0, -2).trimEnd()}…`;
       }
       return result;
     };
 
-    const titleFont = "600 70px Georgia";
+    const titleFont = "600 108px Georgia";
     context.fillStyle = palette.title;
     context.font = titleFont;
     context.shadowColor = palette.shadow;
-    context.shadowBlur = 4;
+    context.shadowBlur = 5;
     context.shadowOffsetY = 2;
-    context.fillText(fitText(title, titleFont, 1100), canvas.width / 2, 82);
+    context.fillText(fitText(title, titleFont, 1120), canvas.width / 2, 91);
 
     context.shadowColor = "transparent";
     context.shadowBlur = 0;
     context.shadowOffsetY = 0;
     context.fillStyle = palette.rule;
-    context.globalAlpha = 0.9;
-    context.fillRect(canvas.width / 2 - 42, 153, 84, 3);
+    context.globalAlpha = 0.95;
+    context.fillRect(canvas.width / 2 - 56, 178, 112, 4);
 
-    const priceFont = "600 50px Arial";
+    const priceFont = "600 78px Arial";
     context.globalAlpha = 1;
     context.fillStyle = palette.price;
     context.font = priceFont;
-    context.fillText(fitText(subtitle, priceFont, 1100, 42), canvas.width / 2, 232);
+    context.fillText(fitText(subtitle, priceFont, 1120, 42), canvas.width / 2, 278);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     return texture;
   }
-
   makeProductDisplayTexture(source) {
     try {
       const sourceWidth = source.naturalWidth || source.width;
@@ -480,7 +479,7 @@ class ShoperaVitrineRoom {
   makeLabel(item, position, rotation, width) {
     const tone = item.wall === "clothing" ? "light" : "dark";
     const texture = this.textTexture(item.title, item.price, tone);
-    const labelHeight = width >= 1.2 ? 0.42 : 0.34;
+    const labelHeight = width >= 1.2 ? 0.66 : 0.42;
     const label = new THREE.Mesh(
       new THREE.PlaneGeometry(width, labelHeight),
       new THREE.MeshBasicMaterial({
@@ -699,7 +698,11 @@ class ShoperaVitrineRoom {
     );
 
     if (shape !== "bag" && shape !== "object") {
-      this.makeLabel(item, [position[0], position[1] - height * 0.62, position[2] + 0.01], rotation[1], Math.max(0.7, width));
+      const labelWidth = Math.max(0.7, width * (shape === "hanging" ? 1.18 : 1.12));
+      const labelHeight = labelWidth >= 1.2 ? 0.66 : 0.42;
+      const labelGap = 0.07;
+      const labelY = position[1] - height / 2 - labelHeight / 2 - labelGap;
+      this.makeLabel(item, [position[0], labelY, position[2] + 0.015], rotation[1], labelWidth);
     }
 
     const record = { item, group, mesh, material, shadow, base: group.position.clone(), baseTint: new THREE.Color("#ffffff"), scale: 1, lift: 0, opacity: 1 };
@@ -792,6 +795,29 @@ class ShoperaVitrineRoom {
       }
       this.kick();
     };
+    this.keyDown = (event) => {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        const candidates = [...this.meshBySlug.values()].filter((record) =>
+          record.group.visible && (this.viewName === "store" || record.item.wall === this.viewName),
+        );
+        if (!candidates.length) return;
+        event.preventDefault();
+        const currentSlug = this.selectedSlug || this.hoveredSlug;
+        const currentIndex = candidates.findIndex((record) => record.item.slug === currentSlug);
+        const direction = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex = (currentIndex + direction + candidates.length) % candidates.length;
+        const next = candidates[nextIndex < 0 ? 0 : nextIndex];
+        this.hoveredSlug = next.item.slug;
+        this.focusProduct(next.item.slug);
+      } else if (event.key === "Enter" || event.key === " ") {
+        const item = this.bySlug.get(this.selectedSlug || this.hoveredSlug);
+        if (item) {
+          event.preventDefault();
+          emit(this.root, "shopera-vitrine:select", { slug: item.slug });
+        }
+      }
+    };
+    this.canvas.addEventListener("keydown", this.keyDown);
     this.canvas.addEventListener("pointerdown", this.pointerDown);
     window.addEventListener("pointermove", this.pointerMove);
     window.addEventListener("pointerup", this.pointerUp);
@@ -842,18 +868,23 @@ class ShoperaVitrineRoom {
     this.viewName = record.item.wall;
     this.meshBySlug.forEach((itemRecord, itemSlug) => {
       itemRecord.group.visible = true;
-      itemRecord.material.opacity = itemSlug === slug ? 1 : 0.22;
+      itemRecord.material.opacity = itemSlug === slug ? 1 : 0.12;
     });
 
     const position = record.group.position;
     const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(record.group.quaternion);
     const smallScreen = window.matchMedia("(max-width: 760px)").matches;
+    const focusDistance = smallScreen ? 3.55 : 2.95;
+
+    // Move in close enough to inspect the garment, while leaving a little
+    // breathing room above it. On phones, aim slightly below the garment so
+    // the selected piece remains visible above the product bottom sheet.
     this.desiredLook.copy(position);
-    this.desiredLook.y = Math.max(1.15, position.y);
-    this.desiredPosition.copy(position).addScaledVector(normal, smallScreen ? 4.6 : 3.5);
-    this.desiredPosition.y = Math.max(smallScreen ? 2.05 : 1.8, position.y + (smallScreen ? 0.48 : 0.32));
-    if (record.item.wall === "caps") this.desiredPosition.x += 1.2;
-    if (record.item.wall === "shoes") this.desiredPosition.x -= 1.2;
+    this.desiredLook.y = Math.max(0.85, position.y - (smallScreen ? 0.38 : 0.06));
+    this.desiredPosition.copy(position).addScaledVector(normal, focusDistance);
+    this.desiredPosition.y = position.y + (smallScreen ? 0.58 : 0.34);
+    if (record.item.wall === "caps") this.desiredPosition.x += 0.8;
+    if (record.item.wall === "shoes") this.desiredPosition.x -= 0.8;
     this.orbitYaw = 0;
     this.orbitPitch = 0;
     this.kick();
@@ -976,8 +1007,8 @@ class ShoperaVitrineRoom {
     this.meshBySlug.forEach((record, slug) => {
       const isFocus = slug === this.selectedSlug;
       const isHover = !this.selectedSlug && slug === this.hoveredSlug;
-      const targetScale = isFocus ? 1.28 : isHover ? 1.1 : 1;
-      const targetLift = isFocus ? 0.28 : isHover ? 0.1 : 0;
+      const targetScale = isFocus ? 1.16 : isHover ? 1.08 : 1;
+      const targetLift = isFocus ? 0.16 : isHover ? 0.08 : 0;
       const ease = calm ? 1 : easing(8, delta);
       record.scale += (targetScale - record.scale) * ease;
       record.lift += (targetLift - record.lift) * ease;
@@ -1001,6 +1032,7 @@ class ShoperaVitrineRoom {
     this.root.removeEventListener("shopera-vitrine:close", this.onClose);
     this.root.removeEventListener("shopera-vitrine:variant", this.onVariant);
     this.root.removeEventListener("shopera-vitrine:add", this.onAdd);
+    this.canvas.removeEventListener("keydown", this.keyDown);
     this.canvas.removeEventListener("pointerdown", this.pointerDown);
     window.removeEventListener("pointermove", this.pointerMove);
     window.removeEventListener("pointerup", this.pointerUp);
