@@ -529,39 +529,7 @@ class ShoperaVitrineRoom {
     addMannequin([-3.72, 0, 2.15], "#eee7db", 0.66);
     addMannequin([3.78, 0, 4.45], "#76513d", 0.64);
 
-    // Decorative planters add greenery without obstructing the walking lane.
-    const addPlanter = (x, z, leafTone) => {
-      const planter = new THREE.Group();
-      planter.position.set(x, 0, z);
-      const ceramic = new THREE.MeshStandardMaterial({ color: "#e4d9c9", roughness: 0.58 });
-      const soil = new THREE.MeshStandardMaterial({ color: "#46372c", roughness: 1 });
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 24), ceramic);
-      pot.position.y = 0.16;
-      planter.add(pot);
-      const soilTop = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.025, 24), soil);
-      soilTop.position.y = 0.325;
-      planter.add(soilTop);
-      const stemMaterial = new THREE.MeshStandardMaterial({ color: "#61704f", roughness: 0.9 });
-      const leafMaterial = new THREE.MeshStandardMaterial({ color: leafTone, roughness: 0.88, side: THREE.DoubleSide });
-      for (let i = 0; i < 7; i += 1) {
-        const angle = (i / 7) * Math.PI * 2;
-        const height = 0.55 + (i % 3) * 0.12;
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.014, height, 6), stemMaterial);
-        stem.position.set(Math.cos(angle) * 0.09, 0.34 + height / 2, Math.sin(angle) * 0.09);
-        stem.rotation.z = Math.cos(angle) * 0.2;
-        stem.rotation.x = Math.sin(angle) * 0.2;
-        planter.add(stem);
-        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), leafMaterial);
-        leaf.scale.set(0.58, 1.65, 0.34);
-        leaf.position.set(Math.cos(angle) * 0.19, 0.54 + height * 0.68, Math.sin(angle) * 0.19);
-        leaf.rotation.z = Math.cos(angle) * 0.65;
-        leaf.rotation.x = Math.sin(angle) * 0.65;
-        planter.add(leaf);
-      }
-      this.scene.add(planter);
-    };
-    addPlanter(-4.1, 4.25, "#657653");
-    addPlanter(4.05, -3.85, "#6f8057");
+    // Botanical floor arrangements below provide the showroom greenery and flowers.
 
     // A second dressed mannequin creates a proper boutique styling pair.
     const secondMannequin = mannequin.clone(true);
