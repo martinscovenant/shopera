@@ -102,15 +102,17 @@ export function syncStorefrontCartFromStorage() {
   notify();
 }
 
-export function addStorefrontCartItem(input: NewStorefrontCartItem) {
+export function addStorefrontCartItem(input: NewStorefrontCartItem, quantity = 1) {
+  if (!Number.isInteger(quantity) || quantity < 1) return;
+  const addition = Math.min(99, quantity);
   const key = `${input.variantId}:${input.marketCode}:${input.currencyCode}`;
   const existing = cartItems.find((item) => item.key === key);
   if (existing) {
     cartItems = cartItems.map((item) => item.key === key
-      ? { ...item, quantity: Math.min(99, item.quantity + 1) }
+      ? { ...item, quantity: Math.min(99, item.quantity + addition) }
       : item);
   } else {
-    cartItems = [...cartItems, { ...input, key, quantity: 1 }].slice(0, 50);
+    cartItems = [...cartItems, { ...input, key, quantity: addition }].slice(0, 50);
   }
   persist();
   notify();
