@@ -1,14 +1,22 @@
-# Shopera Vitrine transparent garment cut-outs
+# Shopera Vitrine product cut-outs
 
-Place the four delivered WebP assets in this directory before previewing the Vitrine:
+The Vitrine uses dedicated transparent room artwork from this directory. These files are separate from the original catalogue photos used by product details, the collection grid, cart and checkout.
 
-- carnival-patchwork-denim-jacket-cutout.webp
-- ember-splatter-bomber-jacket-cutout.webp
-- jazz-club-patchwork-hooded-jacket-cutout.webp
-- patchwork-heritage-denim-jacket-cutout.webp
+## Outerwear
 
-These files are room-only artwork. They do not replace catalogue product media and are not used by product detail galleries, cart line items or checkout.
+Restore these four original jacket files from the local jacket cut-out pack:
 
-The three patchwork jackets include their own wooden hanger in the image. The Ember Splash bomber does not, so the showroom adds its hanger geometry for that product.
+- `carnival-patchwork-denim-jacket-cutout.webp`
+- `ember-splatter-bomber-jacket-cutout.webp`
+- `jazz-club-patchwork-hooded-jacket-cutout.webp`
+- `patchwork-heritage-denim-jacket-cutout.webp`
 
-The images are transparent 720 × 900 WebP files. Review their reconstructed details against the physical products before enabling them in a live storefront.
+The Carnival, Jazz Club and Heritage cut-outs already include their wooden hangers. The Ember bomber requires the separate hanger fixture in the 3D room. Do not overlay another hanger on the three cut-outs that already contain one.
+
+## Other catalogue products
+
+The 44-product first-pass archive is named `shopera-vitrine-transparent-cutouts.zip`. Extract its `public/products/vitrine-cutouts/` directory into this folder.
+
+**These 44 images are not approved final assets yet.** The first-pass extraction still contains source props/background fragments in several images, including hands and display stands. Some very small accessories also need tighter alpha-bound cropping. Review and replace the affected images before visual acceptance. Do not use an unclean cut-out merely because it has an alpha channel.
+
+The original product photos remain untouched and continue to power product details, cart and checkout.

@@ -25,6 +25,26 @@ function readEventDetail(event: Event): RoomEventDetail {
   return (event as CustomEvent<RoomEventDetail>).detail ?? {};
 }
 
+function getGarmentSide(media: { altText: string | null; url: string }): "front" | "back" | null {
+  const label = `${media.altText ?? ""} ${media.url}`.toLowerCase();
+  const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.some((token) => ["back", "rear", "reverse"].includes(token))) return "back";
+  if (tokens.some((token) => ["front", "primary", "main"].includes(token))) return "front";
+  return null;
+}
+
+function displayOptionValue(name: string, value: string): string {
+  if (!/size/i.test(name)) return value;
+  const normalised = value.toLowerCase().replace(/[\s_-]+/g, "");
+  const labels: Record<string, string> = {
+    small: "S", medium: "M", large: "L",
+    extralarge: "XL", xlarge: "XL", xl: "XL",
+    extrasmall: "XS", xsmall: "XS", xs: "XS",
+    xxlarge: "XXL", xxl: "XXL", xxxlarge: "XXXL", xxxl: "XXXL",
+  };
+  return labels[normalised] ?? value;
+}
+
 function swatchFor(value: string): string {
   const source = value.toLowerCase();
   const known: Record<string, string> = {
@@ -68,6 +88,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
+  const galleryTouchStart = useRef<number | null>(null);
   const { addItem } = useStorefrontCart();
 
   const productBySlug = useMemo(
@@ -175,19 +196,9 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
 
   useEffect(() => {
     if (!activeProduct) return;
-    const desktopModal = window.matchMedia("(min-width: 761px)").matches;
-    const previousOverflow = document.body.style.overflow;
-    if (desktopModal) {
-      document.body.style.overflow = "hidden";
-    } else {
-      const room = roomRef.current;
-      window.requestAnimationFrame(() => {
-        room?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-          block: "start",
-        });
-      });
-    }
+    // Keep the collection page scrollable while the product sheet is open.
+    // The sheet has its own vertical scroll region, so customers can inspect
+    // both the product details and the showroom behind it without closing it.
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActiveSlug(null);
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -199,10 +210,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      if (desktopModal) document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activeProduct, products, selectProduct]);
 
   const selectWall = (wall: "store" | VitrineWall) => {
@@ -212,7 +220,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
   };
 
   const selectOption = (name: string, value: string) => {
-    if (!activeSlug) return;
+    if (!activeSlug || !activeProduct) return;
     setSelectedOptions((current) => ({
       slug: activeSlug,
       values: {
@@ -220,6 +228,15 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
         [name]: value,
       },
     }));
+    // Use a colour-specific product photo only when one is actually uploaded.
+    // Never tint a different colour photograph and present it as a real variant.
+    if (/colou?r|shade/i.test(name)) {
+      const matchingMediaIndex = activeProduct.media.findIndex((media) => {
+        const description = `${media.altText ?? ""} ${media.url}`.toLowerCase();
+        return description.includes(value.toLowerCase());
+      });
+      if (matchingMediaIndex >= 0) setActiveImage(matchingMediaIndex);
+    }
     setAdded(false);
   };
 
@@ -248,6 +265,9 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       amountMinor: selectedVariant.amountMinor,
     }, quantity);
     setAdded(true);
+    // The cart drawer becomes the active surface; remove the product modal so it
+    // cannot leave a second scroll lock or sit underneath the bag overlay.
+    setActiveSlug(null);
   };
 
   const stepProduct = (direction: number) => {
@@ -255,7 +275,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     const group = products.filter((product) => product.wall === activeProduct.wall);
     const index = group.findIndex((product) => product.slug === activeProduct.slug);
     const next = group[(index + direction + group.length) % group.length];
-    if (next) setActiveSlug(next.slug);
+    if (next) selectProduct(next.slug);
   };
 
   const handlePanelTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
@@ -272,6 +292,27 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
     isPrimary: true,
   }] : [];
   const currentImage = gallery[Math.min(activeImage, Math.max(0, gallery.length - 1))];
+  const garmentFrontIndex = activeProduct?.wall === "clothing"
+    ? gallery.findIndex((image) => getGarmentSide(image) === "front")
+    : -1;
+  const garmentBackIndex = activeProduct?.wall === "clothing"
+    ? gallery.findIndex((image) => getGarmentSide(image) === "back")
+    : -1;
+  const hasRealFrontAndBack = garmentFrontIndex >= 0
+    && garmentBackIndex >= 0
+    && garmentFrontIndex !== garmentBackIndex;
+  const handleGalleryTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    galleryTouchStart.current = event.touches[0]?.clientX ?? null;
+  };
+  const handleGalleryTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const startX = galleryTouchStart.current;
+    const endX = event.changedTouches[0]?.clientX;
+    galleryTouchStart.current = null;
+    if (startX === null || endX === undefined || gallery.length < 2) return;
+    const distance = endX - startX;
+    if (Math.abs(distance) < 42) return;
+    setActiveImage((current) => Math.max(0, Math.min(gallery.length - 1, current + (distance < 0 ? 1 : -1))));
+  };
   const wallProducts = activeProduct ? products.filter((product) => product.wall === activeProduct.wall) : [];
   const selectedIndex = activeProduct ? wallProducts.findIndex((product) => product.slug === activeProduct.slug) : -1;
 
@@ -300,6 +341,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           // fallback catalogue, cart and checkout continue using product.imageUrl.
           image: product.vitrineImageUrl ?? product.imageUrl,
           isCutout: Boolean(product.vitrineImageUrl),
+          hasHanger: Boolean(product.vitrineImageHasHanger),
           price: product.priceLabel,
         })))}
         role="region"
@@ -309,7 +351,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           className="shopera-vitrine-canvas"
           data-vitrine-canvas
           tabIndex={0}
-          aria-label="Interactive Shopera showroom. Use the left and right arrow keys to move between products, then press Enter to open product details."
+          aria-label="Interactive Shopera showroom. Drag or swipe left and right to walk the main aisle. Arrow keys move through the aisle or the selected display; press Enter to open a product."
           aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
         />
         <div className="shopera-vitrine-mast" aria-hidden="true">
@@ -317,7 +359,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           <span>A CONSIDERED COLLECTION · SELECTED FOR YOU</span>
         </div>
         <p className="shopera-vitrine-hint" aria-hidden="true">
-          {sceneReady ? "Drag to look around · choose a display below · select a piece to explore" : "Preparing the Shopera room"}
+          {sceneReady ? "Swipe left or right to walk the showroom · choose a display below · select a piece to explore" : "Preparing the Shopera room"}
         </p>
         <nav className="shopera-vitrine-menu" aria-label="Virtual store displays">
           <button type="button" aria-current={activeWall === "store"} onClick={() => selectWall("store")}>Store</button>
@@ -337,15 +379,11 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           </div>
           <div className="shopera-vitrine-fallback-grid">
             {products.map((product) => (
-              <button type="button" className="shopera-vitrine-fallback-card" key={product.id} onClick={() => selectProduct(product.slug)}>
+              <button type="button" className="shopera-vitrine-fallback-card" key={product.id} aria-label={`View ${product.name}`} onClick={() => selectProduct(product.slug)}>
                 <span className="shopera-vitrine-fallback-image">
                   <StorefrontImage src={product.imageUrl} alt={product.imageAlt} width={480} height={600} />
                 </span>
-                <span className="shopera-vitrine-fallback-meta">
-                  <small>{product.categoryName}</small>
-                  <strong>{product.name}</strong>
-                  <span>{product.priceLabel}</span>
-                </span>
+
               </button>
             ))}
           </div>
@@ -353,7 +391,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       ) : null}
 
       {activeProduct ? (
-        <div className="shopera-vitrine-panel-scrim">
+        <div className={`shopera-vitrine-panel-scrim ${activeProduct.wall === "clothing" ? "is-garment" : ""}`}>
           <button
             type="button"
             className="shopera-vitrine-panel-backdrop"
@@ -361,7 +399,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
             onClick={() => setActiveSlug(null)}
           />
           <aside
-            className="shopera-vitrine-panel"
+            className={`shopera-vitrine-panel ${activeProduct.wall === "clothing" ? "is-garment" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="shopera-vitrine-product-title"
@@ -383,8 +421,25 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
             </div>
 
             <div className="shopera-vitrine-product-top">
-              <div className="shopera-vitrine-gallery-main">
-                {currentImage ? <StorefrontImage src={currentImage.url} alt={currentImage.altText ?? activeProduct.name} width={720} height={900} /> : null}
+              <div
+                className={`shopera-vitrine-gallery-main ${activeProduct.wall === "clothing" ? "is-garment-image" : ""}`}
+                onTouchStart={handleGalleryTouchStart}
+                onTouchEnd={handleGalleryTouchEnd}
+                aria-label={activeProduct.wall === "clothing" ? "Swipe horizontally to view the garment photos" : "Product photo"}
+              >
+                {currentImage ? (
+                  <StorefrontImage
+                    key={currentImage.id}
+                    src={currentImage.url}
+                    alt={currentImage.altText ?? activeProduct.name}
+                    width={1000}
+                    height={1250}
+                    priority
+                  />
+                ) : null}
+                {activeProduct.wall === "clothing" && gallery.length > 1 ? (
+                  <span className="shopera-vitrine-gallery-swipe-hint">Swipe to view more photos</span>
+                ) : null}
               </div>
               <div className="shopera-vitrine-product-copy">
                 <p className="eyebrow">{activeProduct.brandName ?? activeProduct.categoryName}</p>
@@ -397,6 +452,25 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                 <Link href={`/products/${activeProduct.slug}`} className="shopera-vitrine-details-link">Full details <ArrowRight size={13} /></Link>
               </div>
             </div>
+
+            {hasRealFrontAndBack ? (
+              <div className="shopera-vitrine-garment-views" aria-label="Garment views">
+                <button
+                  type="button"
+                  aria-pressed={activeImage === garmentFrontIndex}
+                  onClick={() => setActiveImage(garmentFrontIndex)}
+                >
+                  Front
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeImage === garmentBackIndex}
+                  onClick={() => setActiveImage(garmentBackIndex)}
+                >
+                  Back
+                </button>
+              </div>
+            ) : null}
 
             {activeProduct.description?.trim() ? (
               <p className="shopera-vitrine-description">{activeProduct.description}</p>
@@ -420,7 +494,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                   <div className="shopera-vitrine-option" key={name}>
                     <div className="shopera-vitrine-option-heading">
                       <span>{name}</span>
-                      <strong>{activeOptionValues[name] ?? "Choose"}</strong>
+                      <strong>{activeOptionValues[name] ? displayOptionValue(name, activeOptionValues[name]) : "Choose"}</strong>
                     </div>
                     <div className={`shopera-vitrine-option-values ${isColour ? "is-colour" : ""}`}>
                       {values.map((value) => {
@@ -440,7 +514,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                             onClick={() => selectOption(name, value)}
                             style={isColour ? { "--vitrine-swatch": swatchFor(value) } as CSSProperties : undefined}
                           >
-                            {isColour ? <span aria-hidden="true" /> : value}
+                            {isColour ? <span aria-hidden="true" /> : displayOptionValue(name, value)}
                           </button>
                         );
                       })}
