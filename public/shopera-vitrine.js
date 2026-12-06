@@ -570,16 +570,22 @@ class ShoperaVitrineRoom {
     mesh.userData.slug = item.slug;
     group.add(mesh);
 
+    // A plain translucent plane reads as a rectangular card behind transparent
+    // product cut-outs. Keep a shadow mesh only as a holder for an alpha-shaped
+    // shadow texture generated from the actual garment silhouette below.
+    const shadowMaterial = new THREE.MeshBasicMaterial({
+      color: "#ffffff",
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
     const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(width * 1.15, height * 1.08),
-      new THREE.MeshBasicMaterial({
-        color: "#342719",
-        transparent: true,
-        opacity: 0.11,
-        depthWrite: false,
-      }),
+      new THREE.PlaneGeometry(width * 1.16, height * 1.16),
+      shadowMaterial,
     );
-    shadow.position.set(0.035, -0.035, -0.025);
+    shadow.position.set(0.025, -0.025, -0.025);
+    shadow.visible = false;
     group.add(shadow);
 
     const textureLoader = new THREE.TextureLoader();
@@ -597,9 +603,48 @@ class ShoperaVitrineRoom {
         material.map = displayTexture || texture;
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;
+
+        if (item.isCutout) {
+          // Build a soft drop shadow from the garment's alpha silhouette. This
+          // follows the jacket and its hanger; it cannot create a rectangular card.
+          const padX = Math.ceil(imageWidth * 0.08);
+          const padY = Math.ceil(imageHeight * 0.08);
+          const paddedWidth = imageWidth + padX * 2;
+          const paddedHeight = imageHeight + padY * 2;
+          const silhouette = document.createElement("canvas");
+          silhouette.width = paddedWidth;
+          silhouette.height = paddedHeight;
+          const silhouetteContext = silhouette.getContext("2d");
+          if (silhouetteContext) {
+            silhouetteContext.drawImage(texture.image, padX, padY);
+            silhouetteContext.globalCompositeOperation = "source-in";
+            silhouetteContext.fillStyle = "#000000";
+            silhouetteContext.fillRect(0, 0, paddedWidth, paddedHeight);
+
+            const shadowCanvas = document.createElement("canvas");
+            shadowCanvas.width = paddedWidth;
+            shadowCanvas.height = paddedHeight;
+            const shadowContext = shadowCanvas.getContext("2d");
+            if (shadowContext) {
+              shadowContext.shadowColor = "rgba(28, 18, 10, 0.34)";
+              shadowContext.shadowBlur = Math.max(10, imageWidth * 0.026);
+              shadowContext.shadowOffsetX = Math.max(3, imageWidth * 0.01);
+              shadowContext.shadowOffsetY = Math.max(4, imageHeight * 0.012);
+              shadowContext.drawImage(silhouette, 0, 0);
+              const shadowTexture = new THREE.CanvasTexture(shadowCanvas);
+              shadowTexture.colorSpace = THREE.SRGBColorSpace;
+              shadowTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+              shadow.material.map = shadowTexture;
+              shadow.material.needsUpdate = true;
+              shadow.visible = true;
+            }
+          }
+        }
+
         const ratio = imageWidth / Math.max(1, imageHeight);
         const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.62 : 1.0);
         mesh.scale.x = nextWidth / width;
+        shadow.scale.x = nextWidth / width;
         this.kick();
       },
       undefined,
