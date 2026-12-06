@@ -7,7 +7,7 @@ describe("product publication readiness", () => {
       categoryIsActive: true,
       hasProductImage: true,
       hasActiveVariant: true,
-      hasActiveNigeriaNgnPrice: true,
+      hasPricesForAllActiveVariants: true,
     })).toEqual([]);
   });
 
@@ -16,7 +16,7 @@ describe("product publication readiness", () => {
       categoryIsActive: false,
       hasProductImage: true,
       hasActiveVariant: true,
-      hasActiveNigeriaNgnPrice: true,
+      hasPricesForAllActiveVariants: true,
     })).toContain("Activate the product category");
   });
 
@@ -25,7 +25,7 @@ describe("product publication readiness", () => {
       categoryIsActive: true,
       hasProductImage: false,
       hasActiveVariant: true,
-      hasActiveNigeriaNgnPrice: true,
+      hasPricesForAllActiveVariants: true,
     })).toContain("Add at least one product image");
   });
 
@@ -34,17 +34,17 @@ describe("product publication readiness", () => {
       categoryIsActive: true,
       hasProductImage: true,
       hasActiveVariant: false,
-      hasActiveNigeriaNgnPrice: true,
+      hasPricesForAllActiveVariants: true,
     })).toContain("Add at least one active product variant");
   });
 
-  it("blocks a product without an active default Nigeria / NGN price", () => {
+  it("blocks a product when any active variant lacks its default Nigeria / NGN price", () => {
     expect(getProductPublicationBlockers({
       categoryIsActive: true,
       hasProductImage: true,
       hasActiveVariant: true,
-      hasActiveNigeriaNgnPrice: false,
-    })).toContain("Add a price for an active variant in the active Nigeria / NGN default price list");
+      hasPricesForAllActiveVariants: false,
+    })).toContain("Add a price for every active variant in the active Nigeria / NGN default price list");
   });
 
   it("reports every blocker rather than silently publishing an incomplete product", () => {
@@ -52,7 +52,7 @@ describe("product publication readiness", () => {
       categoryIsActive: false,
       hasProductImage: false,
       hasActiveVariant: false,
-      hasActiveNigeriaNgnPrice: false,
+      hasPricesForAllActiveVariants: false,
     })).toHaveLength(4);
   });
 });
