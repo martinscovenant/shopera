@@ -305,7 +305,13 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
         role="region"
         aria-label="Interactive three-dimensional Shopera store"
       >
-        <canvas className="shopera-vitrine-canvas" data-vitrine-canvas aria-label="Drag to look around the Shopera virtual store" />
+        <canvas
+          className="shopera-vitrine-canvas"
+          data-vitrine-canvas
+          tabIndex={0}
+          aria-label="Interactive Shopera showroom. Use the left and right arrow keys to move between products, then press Enter to open product details."
+          aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"
+        />
         <div className="shopera-vitrine-mast" aria-hidden="true">
           <strong>SHOPERA</strong>
           <span>A CONSIDERED COLLECTION · SELECTED FOR YOU</span>
@@ -391,6 +397,10 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                 <Link href={`/products/${activeProduct.slug}`} className="shopera-vitrine-details-link">Full details <ArrowRight size={13} /></Link>
               </div>
             </div>
+
+            {activeProduct.description?.trim() ? (
+              <p className="shopera-vitrine-description">{activeProduct.description}</p>
+            ) : null}
 
             {gallery.length > 1 ? (
               <div className="shopera-vitrine-gallery-thumbs" aria-label="Product photos">
