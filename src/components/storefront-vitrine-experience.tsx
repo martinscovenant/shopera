@@ -329,7 +329,8 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
         </nav>
       </div>
 
-      <div className="shopera-vitrine-fallback" aria-label="Browse the Shopera collection">
+      {!sceneReady ? (
+        <div className="shopera-vitrine-fallback" aria-label="Browse the Shopera collection">
           <div className="shopera-vitrine-fallback-heading">
             <p className="eyebrow">THE COLLECTION · BROWSE EVERY PIECE</p>
             <span>{products.length} {products.length === 1 ? "piece" : "pieces"}</span>
@@ -349,6 +350,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
             ))}
           </div>
         </div>
+      ) : null}
 
       {activeProduct ? (
         <div className="shopera-vitrine-panel-scrim">
