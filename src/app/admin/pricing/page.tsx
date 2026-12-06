@@ -129,7 +129,7 @@ export default async function PricingAdminPage() {
           <div><p className="admin-kicker">04 / VARIANT PRICING</p><h2>Set a product price</h2></div>
         </div>
         {priceLists.filter((list) => list.isActive).length === 0 || variants.length === 0 ? (
-          <p className="admin-notice">Create an active price list and an active product with at least one active variant before setting prices.</p>
+          <p className="admin-notice">Create an active price list and at least one active variant before setting prices. Draft products can be priced safely while remaining hidden from customers.</p>
         ) : (
           <form action={setVariantPriceAction} className="admin-form admin-product-form">
             <label>Price list<select name="priceListId" required defaultValue="">
@@ -140,7 +140,8 @@ export default async function PricingAdminPage() {
               <option value="" disabled>Select product / variant</option>
               {variants.map((variant) => {
                 const options = Object.entries(variant.optionValues).map(([key, value]) => `${key}: ${value}`).join(" · ");
-                return <option key={variant.id} value={variant.id}>{variant.productName}{options ? ` — ${options}` : ""}{variant.sku ? ` · ${variant.sku}` : ""}</option>;
+                const statusLabel = variant.productStatus === "draft" ? " · DRAFT (hidden from customers)" : "";
+                return <option key={variant.id} value={variant.id}>{variant.productName}{statusLabel}{options ? ` — ${options}` : ""}{variant.sku ? ` · ${variant.sku}` : ""}</option>;
               })}
             </select></label>
             <label>Selling price<input name="amount" required inputMode="decimal" placeholder="e.g. 12500.00" /></label>
@@ -148,7 +149,7 @@ export default async function PricingAdminPage() {
             <button className="admin-button" type="submit">Save variant price</button>
           </form>
         )}
-        <p className="admin-help">Enter major currency units. Values are converted exactly into integer minor units using the selected currency precision. Prices are never converted automatically.</p>
+        <p className="admin-help">Draft products may be priced before publication. Prices do not publish a product; publishing separately requires an active variant, a product image and an active Nigeria / NGN default price. Enter major currency units. Prices are never converted automatically.</p>
       </section>
 
       <section className="admin-panel admin-product-panel">
