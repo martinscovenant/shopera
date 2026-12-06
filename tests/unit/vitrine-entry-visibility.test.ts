@@ -48,12 +48,13 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(firstRender).toBeLessThan(readyEvent);
   });
 
-  it("keeps every published product browsable independently of WebGL readiness", () => {
+  it("shows the product grid only as a recovery fallback when WebGL is unavailable", () => {
+    expect(experience).toContain("{!sceneReady ? (");
     expect(experience).toContain(
       '<div className="shopera-vitrine-fallback" aria-label="Browse the Shopera collection">',
     );
     expect(experience).toContain("{products.map((product) => (");
-    expect(experience).not.toContain("{!sceneReady ? (");
+    expect(experience).toContain("const handleFailure = () => setSceneReady(false);");
     expect(styles).not.toContain(
       ".shopera-vitrine-room-shell.is-ready + .shopera-vitrine-fallback { display: none; }",
     );
