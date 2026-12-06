@@ -133,7 +133,7 @@ class ShoperaVitrineRoom {
     const priceFont = `600 ${priceSize}px Arial`;
 
     const wrapTitle = (value, font, maxWidth) => {
-      const words = String(value ?? "").trim().split(/\\s+/).filter(Boolean);
+      const words = String(value ?? "").trim().split(/\s+/).filter(Boolean);
       context.font = font;
       const lines = [];
       let line = "";
@@ -618,7 +618,7 @@ class ShoperaVitrineRoom {
       const row = Math.floor(index / columns);
       const z = -3.3 + col * 2.05;
       const y = 0.98 + row * 1.08;
-      this.shelf([4.69, y - 0.29, z], 0.94, -Math.PI / 2);
+      this.shelf([4.69, y - 0.9, z], 0.94, -Math.PI / 2);
       this.addProductPiece(item, [4.48, y + 0.04, z], [0, -Math.PI / 2, 0], 0.82, 0.52, "shoe");
     });
 
@@ -628,21 +628,21 @@ class ShoperaVitrineRoom {
     for (const x of [-4.52, 4.52]) {
       this.box(0.045, 3.38, 0.055, this.materials.brass, [x, 2.08, 5.82], false);
     }
-    const bagColumns = 3;
+    const bagColumns = 4;
     const bagRows = Math.max(1, Math.ceil(groups.bags.length / bagColumns));
     const bagTop = bagRows >= 3 ? 3.05 : bagRows === 2 ? 2.82 : 2.35;
     const bagStep = bagRows >= 3 ? 0.94 : 1.34;
     for (let row = 0; row < bagRows; row += 1) {
       const itemY = bagTop - row * bagStep;
-      this.shelf([0, itemY - 0.99, 5.66], 8.55, 0);
+      this.shelf([0, itemY - 1.18, 5.66], 8.55, 0);
     }
     groups.bags.forEach((item, index) => {
       const col = index % bagColumns;
       const row = Math.floor(index / bagColumns);
       const columnsInRow = Math.min(bagColumns, groups.bags.length - row * bagColumns);
-      const x = columnsInRow === 1 ? 0 : (col - (columnsInRow - 1) / 2) * 2.85;
+      const x = columnsInRow === 1 ? 0 : (col - (columnsInRow - 1) / 2) * 2.15;
       const y = bagTop - row * bagStep;
-      this.addProductPiece(item, [x, y, 5.52], [0, Math.PI, 0], 0.92, 0.88, "bag");
+      this.addProductPiece(item, [x, y, 5.52], [0, Math.PI, 0], bagRows >= 3 ? 0.78 : 0.92, bagRows >= 3 ? 0.72 : 0.88, "bag");
     });
 
     // OBJECTS & BEAUTY — a lighter, intimate side-wall cabinet at the front
@@ -660,7 +660,7 @@ class ShoperaVitrineRoom {
       const row = Math.floor(index / columns);
       const z = 3.52 + col * 1.34;
       const y = 1.2 + row * 1.23;
-      this.shelf([4.68, y - 0.42, z], 0.82, -Math.PI / 2);
+      this.shelf([4.68, y - 1.02, z], 0.82, -Math.PI / 2);
       this.addProductPiece(item, [4.47, y + 0.02, z], [0, -Math.PI / 2, 0], 0.65, 0.76, "object");
     });
   }
