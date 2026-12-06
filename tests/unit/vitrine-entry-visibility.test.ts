@@ -51,6 +51,16 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(renderer).toContain("        -0.22,\n        0.24,");
   });
 
+  it("declares the botanical planter helper only once in the room builder", () => {
+    const start = renderer.indexOf("  buildRoom() {");
+    const end = renderer.indexOf("\n  shelf(", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+
+    const roomBuilder = renderer.slice(start, end);
+    expect(roomBuilder.match(/const addPlanter\\s*=/g) ?? []).toHaveLength(1);
+  });
+
   it("renders the room before reporting the 3D scene ready", () => {
     const firstRender = renderer.indexOf("this.renderer.render(this.scene, this.camera);");
     const readyEvent = renderer.indexOf('emit(this.root, "shopera-vitrine:ready")');
