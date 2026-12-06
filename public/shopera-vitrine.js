@@ -286,7 +286,6 @@ class ShoperaVitrineRoom {
     };
 
     const half = width * 0.39;
-    const peak = width * 0.34;
     addWire([-half, 0.43, 0], [0, 0.69, 0], 0.014);
     addWire([0, 0.69, 0], [half, 0.43, 0], 0.014);
     addWire([-half, 0.43, 0], [half, 0.43, 0], 0.01);
