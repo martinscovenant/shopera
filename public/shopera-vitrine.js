@@ -715,7 +715,87 @@ class ShoperaVitrineRoom {
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.userData.slug = item.slug;
+    mesh.position.z = 0.035;
+    mesh.rotation.z = shape === "shoe" ? -0.065 : shape === "bag" ? 0.025 : 0;
     group.add(mesh);
+
+    // Physical boutique fixtures sit behind the transparent product silhouette.
+    // They are separate meshes, so the original catalogue photo never becomes a
+    // rectangular backing card in the showroom.
+    const category = String(item.category || "").toLowerCase();
+    const velvet = new THREE.MeshStandardMaterial({ color: "#51463d", roughness: 0.94 });
+    const acrylic = new THREE.MeshStandardMaterial({
+      color: "#d8d0c2",
+      roughness: 0.22,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.48,
+    });
+    if (shape === "shoe") {
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(0.78, width * 0.94), 0.055, 0.31),
+        this.materials.oak,
+      );
+      plinth.position.set(0, -height / 2 - 0.12, -0.045);
+      plinth.castShadow = true;
+      group.add(plinth);
+      const frontLip = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(0.78, width * 0.94), 0.014, 0.022),
+        this.materials.brass,
+      );
+      frontLip.position.set(0, -height / 2 - 0.105, 0.115);
+      group.add(frontLip);
+    } else if (shape === "bag") {
+      const hookStem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, 0.22, 10),
+        this.materials.brass,
+      );
+      hookStem.position.set(0, height / 2 + 0.11, -0.075);
+      group.add(hookStem);
+      const hookArm = new THREE.Mesh(
+        new THREE.TorusGeometry(0.075, 0.012, 8, 18, Math.PI),
+        this.materials.brass,
+      );
+      hookArm.rotation.z = Math.PI;
+      hookArm.position.set(0, height / 2 + 0.21, -0.075);
+      group.add(hookArm);
+    } else if (shape === "small-object") {
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.045, 0.22),
+        velvet,
+      );
+      base.position.set(0, -height / 2 - 0.035, -0.035);
+      base.castShadow = true;
+      group.add(base);
+      if (/eyewear|glasses|sunglasses|optical/.test(category)) {
+        const riser = new THREE.Mesh(
+          new THREE.BoxGeometry(0.045, 0.15, 0.045),
+          acrylic,
+        );
+        riser.position.set(0, -0.015, -0.075);
+        group.add(riser);
+        const bridge = new THREE.Mesh(
+          new THREE.BoxGeometry(0.2, 0.018, 0.035),
+          this.materials.brass,
+        );
+        bridge.position.set(0, 0.055, -0.06);
+        group.add(bridge);
+      } else {
+        const pedestal = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.09, 0.11, 20),
+          this.materials.brass,
+        );
+        pedestal.position.set(0, -height / 2 + 0.02, -0.075);
+        group.add(pedestal);
+        const cushion = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 18, 12),
+          velvet,
+        );
+        cushion.scale.set(1, 0.45, 0.8);
+        cushion.position.set(0, -height / 2 + 0.085, -0.075);
+        group.add(cushion);
+      }
+    }
 
     // A plain translucent plane reads as a rectangular card behind transparent
     // product cut-outs. Keep a shadow mesh only as a holder for an alpha-shaped
