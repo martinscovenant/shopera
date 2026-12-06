@@ -1755,6 +1755,16 @@ h1,h2,h3,p { margin-top:0; }
   font-size: 8px;
   line-height: 1.5;
 }
+.shopera-vitrine-description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 16px 0 0;
+  color: #76695d;
+  font-size: 10px;
+  line-height: 1.7;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
 .shopera-vitrine-details-link {
   display: inline-flex;
   align-items: center;
@@ -2022,6 +2032,11 @@ h1,h2,h3,p { margin-top:0; }
   }
   .shopera-vitrine-gallery-main { max-height: 170px; }
   .shopera-vitrine-product-copy h2 { font-size: 21px; }
+  .shopera-vitrine-description {
+    margin-top: 12px;
+    font-size: 9px;
+    -webkit-line-clamp: 3;
+  }
   .shopera-vitrine-details-link { margin-top: 11px; }
   .shopera-vitrine-gallery-thumbs { margin-top: 10px; }
   .shopera-vitrine-gallery-thumbs button { width: 38px; height: 46px; }
