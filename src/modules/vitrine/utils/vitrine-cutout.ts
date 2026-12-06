@@ -3,6 +3,19 @@ export interface VitrineRoomCutout {
 }
 
 const ROOM_CUTOUTS: Record<string, VitrineRoomCutout> = {
+  "carnival-patchwork-denim-jacket": {
+    imageUrl: "/products/vitrine-cutouts/carnival-patchwork-denim-jacket-cutout.webp",
+  },
+  "ember-splatter-bomber-jacket": {
+    imageUrl: "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
+  },
+  "jazz-club-patchwork-hooded-jacket": {
+    imageUrl: "/products/vitrine-cutouts/jazz-club-patchwork-hooded-jacket-cutout.webp",
+  },
+  "patchwork-heritage-denim-jacket": {
+    imageUrl: "/products/vitrine-cutouts/patchwork-heritage-denim-jacket-cutout.webp",
+  },
+
   "white-chunky-platform-sneakers": { imageUrl: "/products/vitrine-cutouts/white-chunky-platform-sneakers-cutout.webp" },
   "pink-white-chunky-sneakers": { imageUrl: "/products/vitrine-cutouts/pink-white-chunky-sneakers-cutout.webp" },
   "blush-pointed-toe-stiletto-pumps": { imageUrl: "/products/vitrine-cutouts/blush-pointed-toe-stiletto-pumps-cutout.webp" },
