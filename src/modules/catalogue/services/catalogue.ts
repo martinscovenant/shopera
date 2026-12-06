@@ -166,44 +166,48 @@ export async function activateProduct(productId: string) {
       .where(eq(productMedia.productId, productId))
       .limit(1);
 
-    const [activeVariant] = await transaction
+    const activeVariants = await transaction
       .select({ id: productVariants.id })
       .from(productVariants)
       .where(and(
         eq(productVariants.productId, productId),
         eq(productVariants.isActive, true),
-      ))
-      .limit(1);
+      ));
 
-    const [pricedActiveVariant] = await transaction
-      .select({ id: productVariants.id })
-      .from(productVariants)
-      .innerJoin(marketPriceEntries, eq(marketPriceEntries.variantId, productVariants.id))
-      .innerJoin(marketPriceLists, eq(marketPriceLists.id, marketPriceEntries.priceListId))
-      .innerJoin(markets, eq(markets.id, marketPriceLists.marketId))
-      .innerJoin(currencies, eq(currencies.code, marketPriceLists.currencyCode))
-      .innerJoin(marketCurrencies, and(
-        eq(marketCurrencies.marketId, marketPriceLists.marketId),
-        eq(marketCurrencies.currencyCode, marketPriceLists.currencyCode),
-      ))
-      .where(and(
-        eq(productVariants.productId, productId),
-        eq(productVariants.isActive, true),
-        eq(marketPriceLists.isDefault, true),
-        eq(marketPriceLists.isActive, true),
-        eq(markets.code, "NG"),
-        eq(markets.isActive, true),
-        eq(marketPriceLists.currencyCode, "NGN"),
-        eq(currencies.isActive, true),
-        eq(marketCurrencies.isEnabled, true),
-      ))
-      .limit(1);
+    const pricedActiveVariants = activeVariants.length === 0
+      ? []
+      : await transaction
+        .selectDistinct({ id: productVariants.id })
+        .from(productVariants)
+        .innerJoin(marketPriceEntries, eq(marketPriceEntries.variantId, productVariants.id))
+        .innerJoin(marketPriceLists, eq(marketPriceLists.id, marketPriceEntries.priceListId))
+        .innerJoin(markets, eq(markets.id, marketPriceLists.marketId))
+        .innerJoin(currencies, eq(currencies.code, marketPriceLists.currencyCode))
+        .innerJoin(marketCurrencies, and(
+          eq(marketCurrencies.marketId, marketPriceLists.marketId),
+          eq(marketCurrencies.currencyCode, marketPriceLists.currencyCode),
+        ))
+        .where(and(
+          eq(productVariants.productId, productId),
+          eq(productVariants.isActive, true),
+          eq(marketPriceLists.isDefault, true),
+          eq(marketPriceLists.isActive, true),
+          eq(markets.code, "NG"),
+          eq(markets.isActive, true),
+          eq(marketPriceLists.currencyCode, "NGN"),
+          eq(currencies.isActive, true),
+          eq(marketCurrencies.isEnabled, true),
+        ));
+
+    const pricedVariantIds = new Set(pricedActiveVariants.map((variant) => variant.id));
+    const hasPricesForAllActiveVariants = activeVariants.length > 0
+      && activeVariants.every((variant) => pricedVariantIds.has(variant.id));
 
     const blockers = getProductPublicationBlockers({
       categoryIsActive: category?.isActive ?? false,
       hasProductImage: Boolean(media),
-      hasActiveVariant: Boolean(activeVariant),
-      hasActiveNigeriaNgnPrice: Boolean(pricedActiveVariant),
+      hasActiveVariant: activeVariants.length > 0,
+      hasPricesForAllActiveVariants,
     });
 
     if (blockers.length > 0) {
