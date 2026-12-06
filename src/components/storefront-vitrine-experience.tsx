@@ -288,6 +288,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           image: product.imageUrl,
           price: product.priceLabel,
         })))}
+        role="region"
         aria-label="Interactive three-dimensional Shopera store"
       >
         <canvas className="shopera-vitrine-canvas" data-vitrine-canvas aria-label="Drag to look around the Shopera virtual store" />
