@@ -1183,7 +1183,10 @@ class ShoperaVitrineRoom {
     this.root.addEventListener("shopera-vitrine:add", this.onAdd);
 
     this.pointerDown = (event) => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+      // Touch navigation uses the explicit touch handlers below. Pointer
+      // events remain responsible for mouse drag and product picking.
+      if (event.pointerType === "touch") return;
+      if (event.button !== 0) return;
       this.drag = {
         x: event.clientX,
         y: event.clientY,
@@ -1300,6 +1303,41 @@ class ShoperaVitrineRoom {
       }
     };
     this.canvas.addEventListener("keydown", this.keyDown);
+    this.touchStart = (event) => {
+      if (event.touches.length !== 1) {
+        this.touchDrag = null;
+        return;
+      }
+      const touch = event.touches[0];
+      this.touchDrag = {
+        x: touch.clientX,
+        y: touch.clientY,
+        startX: this.walkOffsetX,
+        startZ: this.walkOffsetZ,
+      };
+    };
+    this.touchMove = (event) => {
+      if (!this.touchDrag || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - this.touchDrag.x;
+      const dy = touch.clientY - this.touchDrag.y;
+      if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.12) return;
+      event.preventDefault();
+      const swipeDistance = (dx / Math.max(1, this.root.clientWidth)) * 15.2;
+      if (this.viewName === "store" || this.viewName === "clothing") {
+        this.walkOffsetX = clamp(this.touchDrag.startX - swipeDistance, -7.15, 7.15);
+      } else {
+        const limits = { caps: 3.15, shoes: 4.1, bags: 2.15, objects: 2.0 };
+        const limit = limits[this.viewName] || 2.8;
+        this.walkOffsetZ = clamp(this.touchDrag.startZ + swipeDistance, -limit, limit);
+      }
+      this.kick();
+    };
+    this.touchEnd = () => { this.touchDrag = null; };
+    this.canvas.addEventListener("touchstart", this.touchStart, { passive: true });
+    this.canvas.addEventListener("touchmove", this.touchMove, { passive: false });
+    this.canvas.addEventListener("touchend", this.touchEnd, { passive: true });
+    this.canvas.addEventListener("touchcancel", this.touchEnd, { passive: true });
     this.canvas.addEventListener("pointerdown", this.pointerDown);
     window.addEventListener("pointermove", this.pointerMove);
     window.addEventListener("pointerup", this.pointerUp);
@@ -1542,6 +1580,10 @@ class ShoperaVitrineRoom {
     this.root.removeEventListener("shopera-vitrine:add", this.onAdd);
     this.canvas.removeEventListener("keydown", this.keyDown);
     this.canvas.removeEventListener("pointerdown", this.pointerDown);
+    this.canvas.removeEventListener("touchstart", this.touchStart);
+    this.canvas.removeEventListener("touchmove", this.touchMove);
+    this.canvas.removeEventListener("touchend", this.touchEnd);
+    this.canvas.removeEventListener("touchcancel", this.touchEnd);
     window.removeEventListener("pointermove", this.pointerMove);
     window.removeEventListener("pointerup", this.pointerUp);
     window.removeEventListener("pointercancel", this.pointerUp);
