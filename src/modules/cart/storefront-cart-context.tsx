@@ -28,7 +28,7 @@ interface StorefrontCartContextValue {
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (item: NewStorefrontCartItem) => void;
+  addItem: (item: NewStorefrontCartItem, quantity?: number) => void;
   updateQuantity: (key: string, quantity: number) => void;
   removeItem: (key: string) => void;
 }
@@ -56,8 +56,8 @@ export function StorefrontCartProvider({ children }: { children: ReactNode }) {
 
   const openCart = useCallback(() => setIsOpen(true), []);
   const closeCart = useCallback(() => setIsOpen(false), []);
-  const addItem = useCallback((item: NewStorefrontCartItem) => {
-    addStorefrontCartItem(item);
+  const addItem = useCallback((item: NewStorefrontCartItem, quantity = 1) => {
+    addStorefrontCartItem(item, quantity);
     setIsOpen(true);
   }, []);
   const updateQuantity = useCallback((key: string, quantity: number) => {
