@@ -805,16 +805,23 @@ class ShoperaVitrineRoom {
         const currentSlug = this.selectedSlug || this.hoveredSlug;
         const currentIndex = candidates.findIndex((record) => record.item.slug === currentSlug);
         const direction = event.key === "ArrowRight" ? 1 : -1;
-        const nextIndex = (currentIndex + direction + candidates.length) % candidates.length;
-        const next = candidates[nextIndex < 0 ? 0 : nextIndex];
+        const nextIndex = currentIndex < 0
+          ? (direction > 0 ? 0 : candidates.length - 1)
+          : (currentIndex + direction + candidates.length) % candidates.length;
+        const next = candidates[nextIndex];
         this.hoveredSlug = next.item.slug;
         this.focusProduct(next.item.slug);
       } else if (event.key === "Enter" || event.key === " ") {
-        const item = this.bySlug.get(this.selectedSlug || this.hoveredSlug);
+        const firstVisible = [...this.meshBySlug.values()].find((record) => record.group.visible);
+        const item = this.bySlug.get(this.selectedSlug || this.hoveredSlug) || firstVisible?.item;
         if (item) {
           event.preventDefault();
+          this.canvas.blur();
           emit(this.root, "shopera-vitrine:select", { slug: item.slug });
         }
+      } else if (event.key === "Escape" && this.selectedSlug) {
+        event.preventDefault();
+        this.closeProduct();
       }
     };
     this.canvas.addEventListener("keydown", this.keyDown);
