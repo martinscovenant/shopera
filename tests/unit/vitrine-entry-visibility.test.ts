@@ -15,8 +15,8 @@ const styles = readFileSync(
 
 describe("Shopera Vitrine visibility safeguards", () => {
   it("keeps the positive-Z showroom entrance free of full-width display panels", () => {
-    expect(renderer).not.toMatch(
-      /this\\.box\\(9\\.15,\\s*3\\.45,\\s*0\\.1,\\s*this\\.materials\\.feature,\\s*\\[0,\\s*2\\.08,\\s*5\\.91\\]/,
+    expect(renderer).not.toContain(
+      "this.box(9.15, 3.45, 0.1, this.materials.feature, [0, 2.08, 5.91], false)",
     );
     expect(renderer).toContain(
       "this.box(0.1, 3.45, 3.75, this.materials.feature, [-4.91, 2.05, 3.78], false)",
