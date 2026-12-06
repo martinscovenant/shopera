@@ -351,6 +351,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           // fallback catalogue, cart and checkout continue using product.imageUrl.
           image: product.vitrineImageUrl ?? product.imageUrl,
           isCutout: Boolean(product.vitrineImageUrl),
+          hasHanger: Boolean(product.vitrineImageHasHanger),
           price: product.priceLabel,
         })))}
         role="region"
