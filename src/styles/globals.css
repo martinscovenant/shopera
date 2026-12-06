@@ -1953,8 +1953,11 @@ h1,h2,h3,p { margin-top:0; }
   .vitrine-exit-link { font-size: 8px; }
   .shopera-vitrine-room-shell {
     width: calc(100% + 28px);
-    height: min(74svh, 760px);
-    min-height: 560px;
+    /* A near-square mobile viewport gives the room enough horizontal field
+       of view to show the rail and its displays instead of one cropped piece. */
+    height: min(112vw, 56svh, 460px);
+    min-height: 340px;
+    max-height: 460px;
     margin-left: -14px;
     border-right: 0;
     border-left: 0;
