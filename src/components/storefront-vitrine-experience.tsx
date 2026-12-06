@@ -27,9 +27,22 @@ function readEventDetail(event: Event): RoomEventDetail {
 
 function getGarmentSide(media: { altText: string | null; url: string }): "front" | "back" | null {
   const label = `${media.altText ?? ""} ${media.url}`.toLowerCase();
-  if (/(^|[\\/_\\s.-])(back|rear|reverse)([\\/_\\s.-]|$)/.test(label)) return "back";
-  if (/(^|[\\/_\\s.-])(front|primary|main)([\\/_\\s.-]|$)/.test(label)) return "front";
+  const tokens = label.split(/[^a-z0-9]+/).filter(Boolean);
+  if (tokens.some((token) => ["back", "rear", "reverse"].includes(token))) return "back";
+  if (tokens.some((token) => ["front", "primary", "main"].includes(token))) return "front";
   return null;
+}
+
+function displayOptionValue(name: string, value: string): string {
+  if (!/size/i.test(name)) return value;
+  const normalised = value.toLowerCase().replace(/[\s_-]+/g, "");
+  const labels: Record<string, string> = {
+    small: "S", medium: "M", large: "L",
+    extralarge: "XL", xlarge: "XL", xl: "XL",
+    extrasmall: "XS", xsmall: "XS", xs: "XS",
+    xxlarge: "XXL", xxl: "XXL", xxxlarge: "XXXL", xxxl: "XXXL",
+  };
+  return labels[normalised] ?? value;
 }
 
 function swatchFor(value: string): string {
@@ -355,7 +368,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
           <span>A CONSIDERED COLLECTION · SELECTED FOR YOU</span>
         </div>
         <p className="shopera-vitrine-hint" aria-hidden="true">
-          {sceneReady ? "Drag to look around · choose a display below · select a piece to explore" : "Preparing the Shopera room"}
+          {sceneReady ? "Swipe left or right to walk the showroom · choose a display below · select a piece to explore" : "Preparing the Shopera room"}
         </p>
         <nav className="shopera-vitrine-menu" aria-label="Virtual store displays">
           <button type="button" aria-current={activeWall === "store"} onClick={() => selectWall("store")}>Store</button>
@@ -490,7 +503,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                   <div className="shopera-vitrine-option" key={name}>
                     <div className="shopera-vitrine-option-heading">
                       <span>{name}</span>
-                      <strong>{activeOptionValues[name] ?? "Choose"}</strong>
+                      <strong>{activeOptionValues[name] ? displayOptionValue(name, activeOptionValues[name]) : "Choose"}</strong>
                     </div>
                     <div className={`shopera-vitrine-option-values ${isColour ? "is-colour" : ""}`}>
                       {values.map((value) => {
@@ -510,7 +523,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
                             onClick={() => selectOption(name, value)}
                             style={isColour ? { "--vitrine-swatch": swatchFor(value) } as CSSProperties : undefined}
                           >
-                            {isColour ? <span aria-hidden="true" /> : value}
+                            {isColour ? <span aria-hidden="true" /> : displayOptionValue(name, value)}
                           </button>
                         );
                       })}
