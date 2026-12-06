@@ -55,14 +55,16 @@ class ShoperaVitrineRoom {
     this.renderer.shadowMap.enabled = !this.isSmall;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.28;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color("#d9ccbb");
     this.scene.fog = new THREE.Fog("#d9ccbb", 15, 34);
-    this.camera = new THREE.PerspectiveCamera(this.isSmall ? 58 : 49, 1, 0.1, 55);
-    this.camera.position.set(0, 2.45, 11);
-    this.lookAt = new THREE.Vector3(0, 1.55, 0);
+    this.camera = new THREE.PerspectiveCamera(this.isSmall ? 59 : 56, 1, 0.1, 55);
+    const initialView = this.getView("store");
+    this.camera.position.set(...initialView.position);
+    this.lookAt = new THREE.Vector3(...initialView.look);
     this.desiredLook = this.lookAt.clone();
     this.desiredPosition = this.camera.position.clone();
     this.raycaster = new THREE.Raycaster();
@@ -79,6 +81,10 @@ class ShoperaVitrineRoom {
       else this.stop();
     }, { rootMargin: "120px" });
     this.observer.observe(this.root);
+    // Draw the actual room at its final initial camera position before the
+    // React layer reveals the canvas as ready. This avoids flashing a blank
+    // or stale frame while the first animation frame is scheduled.
+    this.renderer.render(this.scene, this.camera);
     this.root.dataset.vitrineInitialized = "true";
     emit(this.root, "shopera-vitrine:ready");
     this.kick();
@@ -340,11 +346,11 @@ class ShoperaVitrineRoom {
 
   buildRoom() {
     const wallTexture = this.makePlaster("#e9e1d5", 19);
-    const featureTexture = this.makePlaster("#2d3c35", 47);
+    const featureTexture = this.makePlaster("#405448", 47);
     const floorTexture = this.makePlaster("#b9a992", 83);
     floorTexture.repeat.set(2, 3);
     const wall = new THREE.MeshStandardMaterial({ map: wallTexture, color: "#eee8de", roughness: 0.95 });
-    const feature = new THREE.MeshStandardMaterial({ map: featureTexture, color: "#d9d2c6", roughness: 0.82 });
+    const feature = new THREE.MeshStandardMaterial({ map: featureTexture, color: "#fff7e9", roughness: 0.88 });
     const floor = new THREE.MeshStandardMaterial({ map: floorTexture, color: "#c4b59f", roughness: 0.42 });
     const ceiling = new THREE.MeshStandardMaterial({ color: "#eee9e0", roughness: 1 });
     const brass = new THREE.MeshStandardMaterial({ color: "#b8955d", metalness: 0.82, roughness: 0.27 });
@@ -354,7 +360,8 @@ class ShoperaVitrineRoom {
 
     this.box(10.2, 0.18, 12.2, floor, [0, -0.1, 0], false);
     this.plane(10, 4.2, feature, [0, 2.05, -6], [0, 0, 0]);
-    this.plane(10, 4.2, wall, [0, 2.05, 6], [0, Math.PI, 0]);
+    // The front elevation is intentionally open: the customer camera sits
+    // just inside the entry and must look straight into the boutique.
     this.plane(12, 4.2, wall, [-5, 2.05, 0], [0, Math.PI / 2, 0]);
     this.plane(12, 4.2, wall, [5, 2.05, 0], [0, -Math.PI / 2, 0]);
     this.plane(10, 12, ceiling, [0, 4.2, 0], [Math.PI / 2, 0, 0]);
@@ -365,8 +372,8 @@ class ShoperaVitrineRoom {
     this.box(10, 0.09, 0.14, dark, [0, 0.045, -5.92], false);
     this.box(10, 0.09, 0.14, dark, [0, 0.045, 5.92], false);
 
-    this.scene.add(new THREE.HemisphereLight("#fff5e6", "#6c5948", 1.05));
-    const key = new THREE.DirectionalLight("#fff0dc", 2.15);
+    this.scene.add(new THREE.HemisphereLight("#fff8ed", "#806d58", 1.35));
+    const key = new THREE.DirectionalLight("#fff4e4", 2.5);
     key.position.set(-2.5, 7, 5);
     key.castShadow = !this.isSmall;
     key.shadow.mapSize.set(1024, 1024);
@@ -876,15 +883,15 @@ class ShoperaVitrineRoom {
       // around the exterior walls, where the room becomes a dark backside.
       this.orbitYaw = clamp(
         this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 1.35,
-        -0.34,
-        0.34,
+        -0.95,
+        0.95,
       );
       // Pitch is deliberately subtle: large vertical rotations expose the
       // ceiling/floor exterior and push product displays out of view.
       this.orbitPitch = clamp(
-        this.drag.startPitch + (dy / Math.max(1, this.root.clientHeight)) * 0.3,
-        -0.08,
-        0.04,
+        this.drag.startPitch + (dy / Math.max(1, this.root.clientHeight)) * 0.42,
+        -0.22,
+        0.24,
       );
       this.kick();
     };
@@ -944,13 +951,14 @@ class ShoperaVitrineRoom {
     const views = {
       // Start just outside the open entrance and look through the centre,
       // so the customer sees the room's floor, side displays and feature wall.
-      store: { position: [0, 2.85, 11.4], look: [0, 1.7, -0.15] },
-      clothing: { position: [0, 2.18, 7.2], look: [0, 1.75, -5.3] },
-      caps: { position: [-2.05, 2.05, -0.25], look: [-4.68, 1.9, -0.55] },
-      shoes: { position: [1.75, 2.0, -0.25], look: [4.68, 1.85, -0.15] },
-      // Bags now occupy the front bay of the left side wall.
-      bags: { position: [-2.05, 2.12, 3.72], look: [-4.68, 2.05, 3.72] },
-      objects: { position: [1.7, 1.95, 4.28], look: [4.68, 1.9, 4.42] },
+      // Start inside the open entrance so the first frame shows the full
+      // room rather than the back of an entrance wall.
+      store: { position: [0, 2.72, 4.65], look: [0, 1.78, -0.7] },
+      clothing: { position: [0, 2.28, 4.45], look: [0, 1.86, -5.25] },
+      caps: { position: [-2.15, 2.12, 1.0], look: [-4.62, 1.92, -0.65] },
+      shoes: { position: [2.0, 2.08, 0.35], look: [4.62, 1.86, -0.15] },
+      bags: { position: [-2.1, 2.12, 3.78], look: [-4.62, 2.05, 3.78] },
+      objects: { position: [2.0, 1.98, 4.28], look: [4.62, 1.9, 4.42] },
     };
     return views[name] || views.store;
   }
@@ -1080,7 +1088,7 @@ class ShoperaVitrineRoom {
     const height = Math.max(1, this.root.clientHeight);
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    this.camera.fov = width < 760 ? 59 : 49;
+    this.camera.fov = width < 760 ? 59 : 56;
     this.camera.updateProjectionMatrix();
   }
 
