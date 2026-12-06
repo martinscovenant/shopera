@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function VitrinePage() {
   const marketState = await getStorefrontMarketState();
-  const products = await listStorefrontVitrineProducts(marketState.selected, 36);
+  const products = await listStorefrontVitrineProducts(marketState.selected, 48);
   const roomProducts = products.map((product) => ({
     ...product,
     wall: resolveVitrineWall(product.categoryName, product.categorySlug),
