@@ -64,6 +64,13 @@ export interface StorefrontProductDetail {
   variants: StorefrontProductVariant[];
 }
 
+export interface StorefrontVitrineProduct extends StorefrontProductDetail {
+  imageUrl: string;
+  imageAlt: string;
+  priceLabel: string;
+  compareAtLabel: string | null;
+}
+
 /**
  * A customer-facing product is publishable only when the selected market has
  * an active default price for at least one active variant and the product has
@@ -376,3 +383,154 @@ export async function getStorefrontProductBySlug(
     variants,
   };
 }
+
+/**
+ * Returns the published, market-priced product data needed by the 3D
+ * storefront in a small number of bulk queries. The normal product and price
+ * services remain the source of truth; the room is only a presentation layer.
+ */
+export async function listStorefrontVitrineProducts(
+  market: StorefrontMarketSelection | null,
+  limit = 30,
+): Promise<StorefrontVitrineProduct[]> {
+  if (!market) return [];
+
+  const publishedRefs = await listMarketReadyProductRefs(market);
+  const publishedIds = [...new Set(publishedRefs.map((row) => row.productId))];
+  if (publishedIds.length === 0) return [];
+
+  const productRows = await db.select({
+    id: products.id,
+    name: products.name,
+    slug: products.slug,
+    description: products.description,
+    categoryName: categories.name,
+    categorySlug: categories.slug,
+    brandName: brands.name,
+    createdAt: products.createdAt,
+  })
+    .from(products)
+    .innerJoin(categories, eq(products.categoryId, categories.id))
+    .leftJoin(brands, and(
+      eq(products.brandId, brands.id),
+      eq(brands.isActive, true),
+    ))
+    .where(and(
+      inArray(products.id, publishedIds),
+      eq(products.status, "active"),
+      eq(categories.isActive, true),
+    ))
+    .orderBy(desc(products.createdAt), asc(products.name))
+    .limit(Math.max(1, Math.min(limit, 48)));
+
+  if (productRows.length === 0) return [];
+
+  const productIds = productRows.map((product) => product.id);
+  const [variantRows, mediaRows, priceRows] = await Promise.all([
+    db.select({
+      id: productVariants.id,
+      productId: productVariants.productId,
+      sku: productVariants.sku,
+      optionValues: productVariants.optionValues,
+    })
+      .from(productVariants)
+      .where(and(
+        inArray(productVariants.productId, productIds),
+        eq(productVariants.isActive, true),
+      ))
+      .orderBy(asc(productVariants.sku)),
+    db.select({
+      id: productMedia.id,
+      productId: productMedia.productId,
+      url: productMedia.url,
+      altText: productMedia.altText,
+      isPrimary: productMedia.isPrimary,
+      sortOrder: productMedia.sortOrder,
+    })
+      .from(productMedia)
+      .where(inArray(productMedia.productId, productIds))
+      .orderBy(desc(productMedia.isPrimary), asc(productMedia.sortOrder)),
+    getVariantPriceRows(productIds, market),
+  ]);
+
+  const variantsByProduct = new Map<string, typeof variantRows>();
+  for (const variant of variantRows) {
+    const group = variantsByProduct.get(variant.productId) ?? [];
+    group.push(variant);
+    variantsByProduct.set(variant.productId, group);
+  }
+
+  const mediaByProduct = new Map<string, typeof mediaRows>();
+  for (const media of mediaRows) {
+    const group = mediaByProduct.get(media.productId) ?? [];
+    group.push(media);
+    mediaByProduct.set(media.productId, group);
+  }
+
+  const pricesByProduct = new Map<string, typeof priceRows>();
+  const pricesByVariant = new Map<string, (typeof priceRows)[number]>();
+  for (const price of priceRows) {
+    const group = pricesByProduct.get(price.productId) ?? [];
+    group.push(price);
+    pricesByProduct.set(price.productId, group);
+    pricesByVariant.set(price.variantId, price);
+  }
+
+  return productRows.flatMap((product) => {
+    const orderedMedia = productMediaOrder(mediaByProduct.get(product.id) ?? []);
+    const firstMedia = orderedMedia[0];
+    const priceSummary = summarizeStorefrontPrices(
+      (pricesByProduct.get(product.id) ?? []).map((price) => ({
+        amountMinor: price.amountMinor,
+        compareAtMinor: price.compareAtMinor,
+      })),
+      market.currencyCode,
+      market.minorUnit,
+    );
+
+    if (!firstMedia || !priceSummary || !isStorefrontProductReady({
+      hasProductMedia: Boolean(firstMedia),
+      hasMarketPrice: Boolean(priceSummary),
+    })) return [];
+
+    const variants = (variantsByProduct.get(product.id) ?? []).map((variant) => {
+      const price = pricesByVariant.get(variant.id);
+      return {
+        id: variant.id,
+        sku: variant.sku,
+        optionValues: variant.optionValues,
+        priceLabel: price
+          ? formatMinorUnits(price.amountMinor, market.currencyCode, market.minorUnit)
+          : null,
+        compareAtLabel: price?.compareAtMinor !== null && price?.compareAtMinor !== undefined
+          ? formatMinorUnits(price.compareAtMinor, market.currencyCode, market.minorUnit)
+          : null,
+        amountMinor: price?.amountMinor ?? null,
+        currencyCode: price ? market.currencyCode : null,
+        minorUnit: price ? market.minorUnit : null,
+      };
+    });
+
+    return [{
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      description: product.description,
+      categoryName: product.categoryName,
+      categorySlug: product.categorySlug,
+      brandName: product.brandName,
+      imageUrl: firstMedia.url,
+      imageAlt: firstMedia.altText ?? product.name,
+      priceLabel: priceSummary.label,
+      compareAtLabel: priceSummary.compareAtLabel,
+      media: orderedMedia.slice(0, 12).map(({ id, url, altText, isPrimary }) => ({
+        id,
+        url,
+        altText,
+        isPrimary,
+      })),
+      variants,
+    }];
+  });
+}
+
