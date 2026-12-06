@@ -7,7 +7,6 @@ import { StorefrontImage } from "@/components/storefront-image";
 import { useStorefrontCart } from "@/modules/cart/storefront-cart-context";
 import { VITRINE_WALL_LABELS, type VitrineWall } from "@/modules/vitrine/utils/vitrine-wall";
 import type { StorefrontVitrineProduct } from "@/modules/catalogue/services/storefront";
-import { acquireBodyScrollLock } from "@/shared/storefront/body-scroll-lock";
 
 const EMPTY_OPTION_VALUES: Record<string, string> = {};
 
@@ -197,17 +196,9 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
 
   useEffect(() => {
     if (!activeProduct) return;
-    const desktopModal = window.matchMedia("(min-width: 761px)").matches;
-    const releaseBodyScroll = desktopModal ? acquireBodyScrollLock() : null;
-    if (!desktopModal) {
-      const room = roomRef.current;
-      window.requestAnimationFrame(() => {
-        room?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-          block: "start",
-        });
-      });
-    }
+    // Keep the collection page scrollable while the product sheet is open.
+    // The sheet has its own vertical scroll region, so customers can inspect
+    // both the product details and the showroom behind it without closing it.
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setActiveSlug(null);
       if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
@@ -219,10 +210,7 @@ export function StorefrontVitrineExperience({ products, market }: Props) {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      releaseBodyScroll?.();
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activeProduct, products, selectProduct]);
 
   const selectWall = (wall: "store" | VitrineWall) => {
