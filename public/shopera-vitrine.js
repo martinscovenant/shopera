@@ -1030,8 +1030,16 @@ class ShoperaVitrineRoom {
         this.hoveredSlug = next.item.slug;
         this.focusProduct(next.item.slug);
       } else if (event.key === "Enter" || event.key === " ") {
-        const firstVisible = [...this.meshBySlug.values()].find((record) => record.group.visible);
-        const item = this.bySlug.get(this.selectedSlug || this.hoveredSlug) || firstVisible?.item;
+        const visibleRecords = [...this.meshBySlug.values()].filter((record) => record.group.visible);
+        const roomScale = new THREE.Vector3(this.roomScaleX, 1, this.roomScaleZ);
+        const nearestRecord = visibleRecords.reduce((nearest, record) => {
+          if (!nearest) return record;
+          const candidatePosition = record.group.position.clone().multiply(roomScale);
+          const nearestPosition = nearest.group.position.clone().multiply(roomScale);
+          return candidatePosition.distanceToSquared(this.camera.position)
+            < nearestPosition.distanceToSquared(this.camera.position) ? record : nearest;
+        }, null);
+        const item = this.bySlug.get(this.selectedSlug || this.hoveredSlug) || nearestRecord?.item;
         if (item) {
           event.preventDefault();
           this.canvas.blur();
