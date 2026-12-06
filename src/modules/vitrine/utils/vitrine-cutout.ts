@@ -11,11 +11,9 @@ const ROOM_CUTOUTS: Record<string, VitrineRoomCutout> = {
   },
   "jazz-club-patchwork-hooded-jacket": {
     imageUrl: "/products/vitrine-cutouts/jazz-club-patchwork-hooded-jacket-cutout.webp",
-    hasHanger: true,
   },
   "patchwork-heritage-denim-jacket": {
     imageUrl: "/products/vitrine-cutouts/patchwork-heritage-denim-jacket-cutout.webp",
-    hasHanger: true,
   },
 };
 
