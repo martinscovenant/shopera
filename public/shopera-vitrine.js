@@ -634,7 +634,7 @@ class ShoperaVitrineRoom {
     const bagStep = bagRows >= 3 ? 0.94 : 1.34;
     for (let row = 0; row < bagRows; row += 1) {
       const itemY = bagTop - row * bagStep;
-      this.shelf([0, itemY - 1.18, 5.66], 8.55, 0);
+      this.shelf([0, itemY - 1.14, 5.66], 8.55, 0);
     }
     groups.bags.forEach((item, index) => {
       const col = index % bagColumns;
@@ -658,7 +658,7 @@ class ShoperaVitrineRoom {
       const columns = 3;
       const col = index % columns;
       const row = Math.floor(index / columns);
-      const z = 3.52 + col * 1.34;
+      const z = 3.45 + col * 0.98;
       const y = 1.2 + row * 1.23;
       this.shelf([4.68, y - 1.02, z], 0.82, -Math.PI / 2);
       this.addProductPiece(item, [4.47, y + 0.02, z], [0, -Math.PI / 2, 0], 0.65, 0.76, "object");
