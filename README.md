@@ -34,14 +34,25 @@ Not included yet:
 
 ## Start locally
 
+Create a private local environment file first. Do not commit `.env.local`.
+
 ```bash
-cp .env.example .env
-# Set DATABASE_URL and SESSION_SECRET in .env
+# Run from the Shopera repository root.
+[ -f .env.local ] || cp .env.example .env.local
+
+# Generate a private session secret, then copy its output into SESSION_SECRET in .env.local.
+openssl rand -hex 32
+
+# Edit DATABASE_URL to match your local PostgreSQL username, password and shopera_dev database.
+nano .env.local
+
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+The required local values are `DATABASE_URL` and `SESSION_SECRET`. The example database URL is only a template; it must match a PostgreSQL server and an existing local `shopera_dev` database on your machine. Shopera validates these values at startup and will not silently invent a database connection or session secret.
+
+Open http://localhost:3000. The virtual store is at http://localhost:3000/vitrine.
 
 ## Quality checks
 
