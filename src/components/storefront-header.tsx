@@ -13,6 +13,7 @@ export async function StorefrontHeader({ returnTo = "/" }: { returnTo?: string }
   const navigation = [
     { label: "Shop all", href: "/shop" },
     { label: "New in", href: "/shop?sort=newest" },
+    { label: "Virtual store", href: "/vitrine" },
     ...categories.slice(0, 5).map((category) => ({
       label: category.name,
       href: `/category/${category.slug}`,
