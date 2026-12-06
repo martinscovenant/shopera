@@ -728,6 +728,42 @@ class ShoperaVitrineRoom {
     mesh.rotation.z = shape === "shoe" ? -0.065 : shape === "bag" ? 0.025 : 0;
     group.add(mesh);
 
+    if (shape === "hanging") {
+      // A real, separate wooden/brass hanger sits behind the garment image.
+      // It remains visible through transparent cut-outs and is never baked
+      // into or clipped by the product photograph.
+      const hangerMaterial = new THREE.MeshStandardMaterial({
+        color: "#b8955d",
+        metalness: 0.62,
+        roughness: 0.34,
+      });
+      const hangerWidth = Math.min(0.9, width * 0.66);
+      const hangerTop = height / 2 + 0.12;
+      const hangerPoints = [
+        new THREE.Vector3(-hangerWidth / 2, hangerTop - 0.02, -0.075),
+        new THREE.Vector3(-hangerWidth * 0.22, hangerTop - 0.19, -0.075),
+        new THREE.Vector3(0, hangerTop - 0.36, -0.075),
+        new THREE.Vector3(hangerWidth * 0.22, hangerTop - 0.19, -0.075),
+        new THREE.Vector3(hangerWidth / 2, hangerTop - 0.02, -0.075),
+      ];
+      const hangerCurve = new THREE.CatmullRomCurve3(hangerPoints);
+      const hanger = new THREE.Mesh(
+        new THREE.TubeGeometry(hangerCurve, 32, 0.012, 8, false),
+        hangerMaterial,
+      );
+      group.add(hanger);
+      const hookCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, hangerTop - 0.02, -0.075),
+        new THREE.Vector3(0, hangerTop + 0.07, -0.075),
+        new THREE.Vector3(0.045, hangerTop + 0.13, -0.075),
+        new THREE.Vector3(0.075, hangerTop + 0.1, -0.075),
+      ]);
+      group.add(new THREE.Mesh(
+        new THREE.TubeGeometry(hookCurve, 18, 0.011, 8, false),
+        hangerMaterial,
+      ));
+    }
+
     // Physical boutique fixtures sit behind the transparent product silhouette.
     // They are separate meshes, so the original catalogue photo never becomes a
     // rectangular backing card in the showroom.
@@ -878,9 +914,22 @@ class ShoperaVitrineRoom {
         }
 
         const ratio = imageWidth / Math.max(1, imageHeight);
-        const nextWidth = clamp(height * ratio, 0.34, shape === "hanging" ? 1.62 : 1.0);
-        mesh.scale.x = nextWidth / width;
-        shadow.scale.x = nextWidth / width;
+        const widthLimits = {
+          hanging: 1.62,
+          cap: 0.84,
+          shoe: 0.98,
+          bag: 0.94,
+          object: 0.58,
+          "small-object": 0.58,
+        };
+        const maxDisplayWidth = widthLimits[shape] || 1.0;
+        const maxDisplayHeight = shape === "hanging" ? height : height;
+        // Fit the complete source silhouette inside its fixture bounds.
+        // Scale both axes together: never crop or stretch a shoe, bag or jacket.
+        const displayWidth = Math.min(maxDisplayWidth, maxDisplayHeight * ratio);
+        const displayHeight = displayWidth / ratio;
+        mesh.scale.set(displayWidth / width, displayHeight / height, 1);
+        shadow.scale.set(displayWidth / width, displayHeight / height, 1);
         this.kick();
       },
       undefined,
