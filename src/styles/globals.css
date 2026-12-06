@@ -2224,9 +2224,9 @@ h1,h2,h3,p { margin-top:0; }
 
 @media (max-width: 760px) {
   .shopera-vitrine-room-shell {
-    height: min(135vw, 72svh, 620px);
-    min-height: 430px;
-    max-height: 620px;
+    height: min(155vw, 78svh, 760px);
+    min-height: 520px;
+    max-height: 760px;
   }
   .shopera-vitrine-menu {
     justify-content: flex-start;
