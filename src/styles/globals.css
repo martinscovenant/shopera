@@ -1623,7 +1623,7 @@ h1,h2,h3,p { margin-top:0; }
 /* Product detail layer: a floating glass panel on desktop. */
 .shopera-vitrine-panel-scrim {
   position: fixed;
-  z-index: 90;
+  z-index: 80;
   inset: 0;
   display: flex;
   align-items: center;
