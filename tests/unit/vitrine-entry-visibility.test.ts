@@ -24,10 +24,28 @@ describe("Shopera Vitrine visibility safeguards", () => {
     );
   });
 
-  it("opens on a centred view through the full room", () => {
-    expect(renderer).toContain(
-      "store: { position: [0, 2.85, 11.4], look: [0, 1.7, -0.15] }",
+  it("opens from inside the boutique with a wide view of the room", () => {
+    expect(renderer).not.toContain(
+      'this.plane(10, 4.2, wall, [0, 2.05, 6], [0, Math.PI, 0]);',
     );
+    expect(renderer).toContain(
+      "store: { position: [0, 2.72, 4.65], look: [0, 1.78, -0.7] }",
+    );
+    expect(renderer).toContain("width < 760 ? 59 : 56");
+  });
+
+  it("allows customers to look around without leaving the showroom view", () => {
+    expect(renderer).toContain("-0.95");
+    expect(renderer).toContain("0.95");
+    expect(renderer).toContain("-0.22");
+    expect(renderer).toContain("0.24");
+  });
+
+  it("renders the room before reporting the 3D scene ready", () => {
+    const firstRender = renderer.indexOf("this.renderer.render(this.scene, this.camera);");
+    const readyEvent = renderer.indexOf('emit(this.root, "shopera-vitrine:ready")');
+    expect(firstRender).toBeGreaterThan(-1);
+    expect(firstRender).toBeLessThan(readyEvent);
   });
 
   it("keeps every published product browsable independently of WebGL readiness", () => {
