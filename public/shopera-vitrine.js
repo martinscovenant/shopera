@@ -12,16 +12,6 @@ function resolvedImage(url) {
   return new URL(url, window.location.origin).href;
 }
 
-function wallLabel(wall) {
-  return ({
-    clothing: "CLOTHING",
-    caps: "CAPS",
-    shoes: "SHOES",
-    bags: "BAGS",
-    objects: "OBJECTS & BEAUTY",
-  })[wall] || "SHOPERA";
-}
-
 class ShoperaVitrineRoom {
   constructor(root) {
     this.root = root;
@@ -652,6 +642,7 @@ class ShoperaVitrineRoom {
   }
 
   flyToCart(slug) {
+    if (prefersReducedMotion()) return;
     const record = this.meshBySlug.get(slug);
     if (!record) return;
     const rect = this.canvas.getBoundingClientRect();
@@ -778,6 +769,7 @@ class ShoperaVitrineRoom {
       }
     });
     this.renderer.dispose();
+    delete this.root.dataset.vitrineInitialized;
   }
 }
 
@@ -797,5 +789,14 @@ function initRooms() {
 }
 
 window.addEventListener("shopera-vitrine:mount", initRooms);
+window.addEventListener("shopera-vitrine:unmount", (event) => {
+  const root = event.detail?.root;
+  if (!root) return;
+  const instance = instances.get(root);
+  if (instance) {
+    instance.destroy();
+    instances.delete(root);
+  }
+});
 initRooms();
 
