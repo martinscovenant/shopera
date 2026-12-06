@@ -2001,6 +2001,7 @@ h1,h2,h3,p { margin-top:0; }
   .shopera-vitrine-panel {
     width: 100%;
     max-height: min(76svh, 620px);
+    animation-name: shopera-vitrine-panel-in-mobile;
     pointer-events: auto;
     padding: 8px 18px max(18px, env(safe-area-inset-bottom));
     border-right: 0;
@@ -2073,6 +2074,10 @@ h1,h2,h3,p { margin-top:0; }
   .shopera-vitrine-option-heading { font-size: 8px; }
   .shopera-vitrine-option-values button { min-width: 34px; padding: 0 6px; font-size: 8px; }
   .shopera-vitrine-quantity > div button { width: 25px; }
+}
+@keyframes shopera-vitrine-panel-in-mobile {
+  from { opacity: 0; transform: translate3d(0, 34px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @media (max-height: 690px) and (max-width: 760px) {
   .shopera-vitrine-panel {
