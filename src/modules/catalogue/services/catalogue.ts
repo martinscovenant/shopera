@@ -19,6 +19,7 @@ import {
   productMediaInputSchema,
   productVariantInputSchema,
 } from "../validation/catalogue-schemas";
+import { getProductPublicationBlockers } from "../utils/product-publication";
 
 export async function createCategory(input: unknown) {
   const values = categoryInputSchema.parse(input);
@@ -158,18 +159,21 @@ export async function activateProduct(productId: string) {
       .from(categories)
       .where(eq(categories.id, product.categoryId))
       .limit(1);
-    if (!category?.isActive) {
-      throw new Error("Activate the product category before publishing this product");
-    }
 
     const [media] = await transaction
       .select({ id: productMedia.id })
       .from(productMedia)
       .where(eq(productMedia.productId, productId))
       .limit(1);
-    if (!media) {
-      throw new Error("Add at least one product image before publishing");
-    }
+
+    const [activeVariant] = await transaction
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(and(
+        eq(productVariants.productId, productId),
+        eq(productVariants.isActive, true),
+      ))
+      .limit(1);
 
     const [pricedActiveVariant] = await transaction
       .select({ id: productVariants.id })
@@ -195,10 +199,15 @@ export async function activateProduct(productId: string) {
       ))
       .limit(1);
 
-    if (!pricedActiveVariant) {
-      throw new Error(
-        "Add an active product variant and its price in the active Nigeria / NGN default price list before publishing",
-      );
+    const blockers = getProductPublicationBlockers({
+      categoryIsActive: category?.isActive ?? false,
+      hasProductImage: Boolean(media),
+      hasActiveVariant: Boolean(activeVariant),
+      hasActiveNigeriaNgnPrice: Boolean(pricedActiveVariant),
+    });
+
+    if (blockers.length > 0) {
+      throw new Error(`Product is not ready to publish: ${blockers.join("; ")}.`);
     }
 
     const [activated] = await transaction
