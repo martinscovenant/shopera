@@ -72,8 +72,6 @@ export interface StorefrontVitrineProduct extends StorefrontProductDetail {
   compareAtLabel: string | null;
   /** Transparent cut-out used only in the 3D room; catalogue media remains authoritative elsewhere. */
   vitrineImageUrl: string | null;
-  /** Three cut-outs already include a wooden hanger; the Ember bomber needs the room hanger. */
-  vitrineImageHasHanger: boolean;
 }
 
 /**
@@ -531,7 +529,6 @@ export async function listStorefrontVitrineProducts(
       imageUrl: firstMedia.url,
       imageAlt: firstMedia.altText ?? product.name,
       vitrineImageUrl: roomCutout?.imageUrl ?? null,
-      vitrineImageHasHanger: roomCutout?.hasHanger ?? false,
       priceLabel: priceSummary.label,
       compareAtLabel: priceSummary.compareAtLabel,
       media: orderedMedia.slice(0, 12).map(({ id, url, altText, isPrimary }) => ({

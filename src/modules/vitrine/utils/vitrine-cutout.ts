@@ -1,16 +1,13 @@
 export interface VitrineRoomCutout {
   imageUrl: string;
-  hasHanger: boolean;
 }
 
 const ROOM_CUTOUTS: Record<string, VitrineRoomCutout> = {
   "carnival-patchwork-denim-jacket": {
     imageUrl: "/products/vitrine-cutouts/carnival-patchwork-denim-jacket-cutout.webp",
-    hasHanger: true,
   },
   "ember-splash-bomber-jacket": {
     imageUrl: "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
-    hasHanger: false,
   },
   "jazz-club-patchwork-hooded-jacket": {
     imageUrl: "/products/vitrine-cutouts/jazz-club-patchwork-hooded-jacket-cutout.webp",

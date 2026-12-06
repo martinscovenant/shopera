@@ -542,7 +542,9 @@ class ShoperaVitrineRoom {
     groups.clothing.forEach((item, index) => {
       const count = groups.clothing.length;
       const x = count <= 1 ? 0 : -3.65 + (index * 7.3) / (count - 1);
-      this.addProductPiece(item, [x, 1.78, -5.33], [0, 0, 0], 0.92, 1.38, "hanging");
+      // The cut-out includes the hanger hook near the top of the image.
+      // Place its opaque top edge at the centre line of the brass rail.
+      this.addProductPiece(item, [x, 1.99, -5.33], [0, 0, 0], 0.92, 1.38, "hanging");
     });
 
     groups.caps.forEach((item, index) => {
@@ -609,7 +611,9 @@ class ShoperaVitrineRoom {
 
     // Some dedicated garment cut-outs include their own wooden hanger.
     // Draw a room hanger only for pieces (such as the Ember bomber) that do not.
-    const hanger = shape === "hanging" && !item.hasHanger ? this.buildHanger(width) : null;
+    // Every dedicated transparent jacket cut-out includes its own wooden hanger.
+    // A second procedural wire hanger would appear as a duplicate above the garment.
+    const hanger = shape === "hanging" && !item.isCutout ? this.buildHanger(width) : null;
     if (hanger) group.add(hanger);
 
     const shadow = new THREE.Mesh(
