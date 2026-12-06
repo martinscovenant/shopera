@@ -128,7 +128,7 @@ try {
 
   let productsCreated = 0;
   let productsAlreadyPresent = 0;
-  let mediaCreated = 0;
+  let mediaCreated = 0;\n  let variantsCreated = 0;
 
   for (const product of manifest.products) {
     const categoryId = categoryIds.get(product.categorySlug);
@@ -170,6 +170,40 @@ try {
       );
       mediaCreated += 1;
     }
+
+    // Create colour variants only for groups explicitly reviewed as the same
+    // model in the manifest. All other size/colour options stay for admin
+    // completion rather than being guessed from one photograph.
+    if (product.createVariantRecords === true) {
+      const suggestions = product.variantSuggestions ?? [];
+      if (suggestions.length === 0) {
+        throw new Error(`Product ${product.slug} requests variant creation but has no variant suggestions.`);
+      }
+      const seenOptions = new Set();
+      for (const suggestion of suggestions) {
+        const optionValues = suggestion.optionValues;
+        if (
+          !optionValues
+          || typeof optionValues !== "object"
+          || Array.isArray(optionValues)
+          || Object.keys(optionValues).length === 0
+          || Object.values(optionValues).some((value) => typeof value !== "string" || !value.trim())
+        ) {
+          throw new Error(`Invalid variant suggestion for ${product.slug}. No changes were committed.`);
+        }
+        const optionKey = JSON.stringify(optionValues);
+        if (seenOptions.has(optionKey)) {
+          throw new Error(`Duplicate variant suggestion for ${product.slug}. No changes were committed.`);
+        }
+        seenOptions.add(optionKey);
+        await client.query(
+          `INSERT INTO product_variants (product_id, sku, option_values, is_active)
+           VALUES ($1, NULL, $2::jsonb, true)`,
+          [productId, JSON.stringify(optionValues)],
+        );
+      }
+      variantsCreated += suggestions.length;
+    }
     productsCreated += 1;
   }
 
@@ -181,7 +215,7 @@ try {
       `  Categories created: ${categoriesCreated}`,
       `  Draft products created: ${productsCreated}`,
       `  Existing product slugs left unchanged: ${productsAlreadyPresent}`,
-      `  Product images linked: ${mediaCreated}`,
+      `  Product images linked: ${mediaCreated}`,\n      `  Confirmed colour variants created: ${variantsCreated}`,
       "  Product status: draft (not visible to customers).",
       "  Product variants: not created; add confirmed sizes/colours in the catalogue editor.",
       "  Prices: not created; add actual NGN prices in the price list.",
