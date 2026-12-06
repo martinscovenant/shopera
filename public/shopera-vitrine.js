@@ -520,8 +520,10 @@ class ShoperaVitrineRoom {
         map: texture,
         transparent: true,
         depthWrite: false,
-        depthTest: false,
-        side: THREE.DoubleSide,
+        // Labels face into the room with their product. Rendering only the
+        // front face prevents mirrored text when the camera reaches an edge.
+        depthTest: true,
+        side: THREE.FrontSide,
         toneMapped: false,
       }),
     );
@@ -865,8 +867,21 @@ class ShoperaVitrineRoom {
       }
 
       if (!this.drag) return;
-      this.orbitYaw = this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 1.85;
-      this.orbitPitch = clamp(this.drag.startPitch + (dy / Math.max(1, this.root.clientHeight)) * 0.48, -0.22, 0.34);
+      // The storefront is an open-front architectural display. Keep the
+      // camera inside its viewing arc instead of letting a long drag orbit
+      // around the exterior walls, where the room becomes a dark backside.
+      this.orbitYaw = clamp(
+        this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 1.35,
+        -0.34,
+        0.34,
+      );
+      // Pitch is deliberately subtle: large vertical rotations expose the
+      // ceiling/floor exterior and push product displays out of view.
+      this.orbitPitch = clamp(
+        this.drag.startPitch + (dy / Math.max(1, this.root.clientHeight)) * 0.3,
+        -0.08,
+        0.04,
+      );
       this.kick();
     };
     this.pointerUp = (event) => {
