@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { getVitrineRoomCutout } from "../../src/modules/vitrine/utils/vitrine-cutout";
 
 const catalogueSlugs = [
+  "carnival-patchwork-denim-jacket",
+  "ember-splatter-bomber-jacket",
+  "jazz-club-patchwork-hooded-jacket",
+  "patchwork-heritage-denim-jacket",
   "white-chunky-platform-sneakers",
   "pink-white-chunky-sneakers",
   "blush-pointed-toe-stiletto-pumps",
@@ -57,8 +61,8 @@ describe("Vitrine room cut-outs", () => {
   });
 
   it("covers the complete 44-product Vitrine test catalogue", () => {
-    expect(catalogueSlugs).toHaveLength(44);
-    expect(new Set(catalogueSlugs).size).toBe(44);
+    expect(catalogueSlugs).toHaveLength(48);
+    expect(new Set(catalogueSlugs).size).toBe(48);
     expect(catalogueSlugs.every((slug) => getVitrineRoomCutout(slug) !== null)).toBe(true);
   });
 
