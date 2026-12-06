@@ -32,11 +32,25 @@ describe("guest storefront cart", () => {
     expect(getStorefrontCartSnapshot()[0]).toMatchObject({ productName: "Heritage Jacket", quantity: 1 });
   });
 
+  it("adds a selected quantity in one cart update", () => {
+    addStorefrontCartItem(item, 3);
+    expect(getStorefrontCartSnapshot()).toHaveLength(1);
+    expect(getStorefrontCartSnapshot()[0].quantity).toBe(3);
+  });
+
   it("increments an existing variant in the same market and currency", () => {
     addStorefrontCartItem(item);
     addStorefrontCartItem(item);
     expect(getStorefrontCartSnapshot()).toHaveLength(1);
     expect(getStorefrontCartSnapshot()[0].quantity).toBe(2);
+  });
+
+  it("caps an added quantity at 99 and ignores invalid quantities", () => {
+    addStorefrontCartItem(item, 150);
+    expect(getStorefrontCartSnapshot()[0].quantity).toBe(99);
+    clearStorefrontCart();
+    addStorefrontCartItem(item, 0);
+    expect(getStorefrontCartSnapshot()).toHaveLength(0);
   });
 
   it("keeps the same variant separate when the market or currency differs", () => {
