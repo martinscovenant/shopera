@@ -3,6 +3,11 @@ import { db } from "@/shared/database/client";
 import {
   brands,
   categories,
+  currencies,
+  marketCurrencies,
+  marketPriceEntries,
+  marketPriceLists,
+  markets,
   productMedia,
   productVariants,
   products,
@@ -14,6 +19,7 @@ import {
   productMediaInputSchema,
   productVariantInputSchema,
 } from "../validation/catalogue-schemas";
+import { getProductPublicationBlockers } from "../utils/product-publication";
 
 export async function createCategory(input: unknown) {
   const values = categoryInputSchema.parse(input);
@@ -126,6 +132,95 @@ export async function addProductMedia(input: unknown) {
       .returning();
 
     return media;
+  });
+}
+
+export async function activateProduct(productId: string) {
+  return db.transaction(async (transaction) => {
+    const [product] = await transaction
+      .select({
+        id: products.id,
+        status: products.status,
+        categoryId: products.categoryId,
+      })
+      .from(products)
+      .where(eq(products.id, productId))
+      .for("update")
+      .limit(1);
+
+    if (!product) throw new Error("Product not found");
+    if (product.status === "archived") {
+      throw new Error("Archived products cannot be published");
+    }
+    if (product.status === "active") return product;
+
+    const [category] = await transaction
+      .select({ isActive: categories.isActive })
+      .from(categories)
+      .where(eq(categories.id, product.categoryId))
+      .limit(1);
+
+    const [media] = await transaction
+      .select({ id: productMedia.id })
+      .from(productMedia)
+      .where(eq(productMedia.productId, productId))
+      .limit(1);
+
+    const activeVariants = await transaction
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(and(
+        eq(productVariants.productId, productId),
+        eq(productVariants.isActive, true),
+      ));
+
+    const pricedActiveVariants = activeVariants.length === 0
+      ? []
+      : await transaction
+        .selectDistinct({ id: productVariants.id })
+        .from(productVariants)
+        .innerJoin(marketPriceEntries, eq(marketPriceEntries.variantId, productVariants.id))
+        .innerJoin(marketPriceLists, eq(marketPriceLists.id, marketPriceEntries.priceListId))
+        .innerJoin(markets, eq(markets.id, marketPriceLists.marketId))
+        .innerJoin(currencies, eq(currencies.code, marketPriceLists.currencyCode))
+        .innerJoin(marketCurrencies, and(
+          eq(marketCurrencies.marketId, marketPriceLists.marketId),
+          eq(marketCurrencies.currencyCode, marketPriceLists.currencyCode),
+        ))
+        .where(and(
+          eq(productVariants.productId, productId),
+          eq(productVariants.isActive, true),
+          eq(marketPriceLists.isDefault, true),
+          eq(marketPriceLists.isActive, true),
+          eq(markets.code, "NG"),
+          eq(markets.isActive, true),
+          eq(marketPriceLists.currencyCode, "NGN"),
+          eq(currencies.isActive, true),
+          eq(marketCurrencies.isEnabled, true),
+        ));
+
+    const pricedVariantIds = new Set(pricedActiveVariants.map((variant) => variant.id));
+    const hasPricesForAllActiveVariants = activeVariants.length > 0
+      && activeVariants.every((variant) => pricedVariantIds.has(variant.id));
+
+    const blockers = getProductPublicationBlockers({
+      categoryIsActive: category?.isActive ?? false,
+      hasProductImage: Boolean(media),
+      hasActiveVariant: activeVariants.length > 0,
+      hasPricesForAllActiveVariants,
+    });
+
+    if (blockers.length > 0) {
+      throw new Error(`Product is not ready to publish: ${blockers.join("; ")}.`);
+    }
+
+    const [activated] = await transaction
+      .update(products)
+      .set({ status: "active", updatedAt: new Date() })
+      .where(eq(products.id, productId))
+      .returning();
+
+    return activated;
   });
 }
 

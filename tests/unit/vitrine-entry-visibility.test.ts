@@ -1,0 +1,71 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const renderer = readFileSync(
+  new URL("../../public/shopera-vitrine.js", import.meta.url),
+  "utf8",
+);
+const experience = readFileSync(
+  new URL("../../src/components/storefront-vitrine-experience.tsx", import.meta.url),
+  "utf8",
+);
+const styles = readFileSync(
+  new URL("../../src/styles/globals.css", import.meta.url),
+  "utf8",
+);
+
+describe("Shopera Vitrine visibility safeguards", () => {
+  it("keeps the positive-Z showroom entrance free of full-width display panels", () => {
+    expect(renderer).not.toContain(
+      "this.box(9.15, 3.45, 0.1, this.materials.feature, [0, 2.08, 5.91], false)",
+    );
+    expect(renderer).toContain(
+      "this.box(0.1, 3.45, 3.75, this.materials.feature, [-4.91, 2.05, 3.78], false)",
+    );
+  });
+
+  it("opens from inside the boutique with a wide view of the room", () => {
+    expect(renderer).not.toContain(
+      'this.plane(10, 4.2, wall, [0, 2.05, 6], [0, Math.PI, 0]);',
+    );
+    expect(renderer).toContain(
+      "store: { position: [0, 2.72, 4.65], look: [0, 1.78, -0.7] }",
+    );
+    expect(renderer).toContain("width < 760 ? 59 : 56");
+  });
+
+  it("allows customers to look around without leaving the showroom view", () => {
+    expect(renderer).toContain("-0.95");
+    expect(renderer).toContain("0.95");
+    expect(renderer).toContain("-0.22");
+    expect(renderer).toContain("0.24");
+  });
+
+  it("renders the room before reporting the 3D scene ready", () => {
+    const firstRender = renderer.indexOf("this.renderer.render(this.scene, this.camera);");
+    const readyEvent = renderer.indexOf('emit(this.root, "shopera-vitrine:ready")');
+    expect(firstRender).toBeGreaterThan(-1);
+    expect(firstRender).toBeLessThan(readyEvent);
+  });
+
+  it("fits the full Objects & Accessories catalogue inside the five-tier display", () => {
+    expect(renderer).toContain("const objectColumns = 4;");
+    expect(renderer).toContain("const objectRowCount = Math.ceil(groups.objects.length / objectColumns);");
+    expect(renderer).toContain("const objectTop = 3.24;");
+    expect(renderer).toContain("const objectRowStep = 0.59;");
+    expect(renderer).toContain('"small-object",');
+    expect(renderer).toContain('"small-object": 1.34');
+  });
+
+  it("shows the product grid only as a recovery fallback when WebGL is unavailable", () => {
+    expect(experience).toContain("{!sceneReady ? (");
+    expect(experience).toContain(
+      '<div className="shopera-vitrine-fallback" aria-label="Browse the Shopera collection">',
+    );
+    expect(experience).toContain("{products.map((product) => (");
+    expect(experience).toContain("const handleFailure = () => setSceneReady(false);");
+    expect(styles).not.toContain(
+      ".shopera-vitrine-room-shell.is-ready + .shopera-vitrine-fallback { display: none; }",
+    );
+  });
+});

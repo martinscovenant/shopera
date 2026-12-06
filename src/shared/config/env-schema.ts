@@ -10,5 +10,10 @@ export const environmentSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   PAYSTACK_PUBLIC_KEY: z.string().optional(),
+  PAYSTACK_PASS_FEES_TO_CUSTOMERS: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  SHOPERA_DEFAULT_DELIVERY_FEE_NGN_MINOR: z.string()
+    .regex(/^\d+$/, "SHOPERA_DEFAULT_DELIVERY_FEE_NGN_MINOR must be a non-negative integer")
+    .optional(),
+  CRON_SECRET: z.string().min(32).optional(),
   INTERNATIONAL_PAYMENT_PROVIDER: z.string().optional(),
 });

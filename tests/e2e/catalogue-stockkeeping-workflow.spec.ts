@@ -1,4 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { retireQaCatalogueFixture, type QaCatalogueFixture } from "./support/retire-qa-catalogue";
+
+let qaFixture: QaCatalogueFixture | null = null;
+
+test.afterEach(async () => {
+  if (!qaFixture) return;
+  try {
+    await retireQaCatalogueFixture(qaFixture);
+  } finally {
+    qaFixture = null;
+  }
+});
 
 function targetsLocalShoperaDatabase(): boolean {
   const rawUrl = process.env.DATABASE_URL;
@@ -29,6 +41,7 @@ test("catalogue-to-stockkeeping workflow persists products and applies stock mov
   const locationName = `E2E Main Stockroom ${runId}`;
   const openingReference = `E2E-OPENING-${runId}`;
   const openingKey = `shopera-e2e-${runId}-opening`;
+  qaFixture = { categoryName, productName, brandName };
 
   // Catalogue: category -> brand -> active product -> variant -> product image.
   await page.goto("/admin/catalogue");

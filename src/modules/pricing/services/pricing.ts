@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/shared/database/client";
 import {
   currencies,
@@ -120,12 +120,12 @@ export async function setVariantPrice(input: unknown) {
       .where(and(
         eq(productVariants.id, values.variantId),
         eq(productVariants.isActive, true),
-        eq(products.status, "active"),
+        ne(products.status, "archived"),
       ))
       .limit(1);
 
     if (!variant) {
-      throw new Error("Choose an active variant belonging to an active product");
+      throw new Error("Choose an active variant belonging to a non-archived product");
     }
 
     const [existing] = await transaction
@@ -302,6 +302,7 @@ export async function listActiveVariantsForPricing() {
   return db.select({
     id: productVariants.id,
     productName: products.name,
+    productStatus: products.status,
     sku: productVariants.sku,
     optionValues: productVariants.optionValues,
   })
@@ -309,7 +310,7 @@ export async function listActiveVariantsForPricing() {
     .innerJoin(products, eq(productVariants.productId, products.id))
     .where(and(
       eq(productVariants.isActive, true),
-      eq(products.status, "active"),
+      ne(products.status, "archived"),
     ))
     .orderBy(asc(products.name), asc(productVariants.sku));
 }

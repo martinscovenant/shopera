@@ -94,6 +94,15 @@ export async function addProductMediaAction(formData: FormData) {
   revalidatePath("/admin/catalogue");
 }
 
+export async function activateProductAction(formData: FormData) {
+  assertLocalAdminAccess();
+  const { activateProduct } = await import("@/modules/catalogue/services/catalogue");
+  await activateProduct(formString(formData, "productId"));
+  revalidatePath("/admin/catalogue");
+  revalidatePath("/admin/pricing");
+  revalidatePath("/vitrine");
+}
+
 export async function archiveProductAction(formData: FormData) {
   assertLocalAdminAccess();
   const { archiveProduct } = await import("@/modules/catalogue/services/catalogue");
