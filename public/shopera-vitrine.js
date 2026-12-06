@@ -903,41 +903,6 @@ class ShoperaVitrineRoom {
     mesh.rotation.z = shape === "shoe" ? -0.065 : shape === "bag" ? 0.025 : 0;
     group.add(mesh);
 
-    if (shape === "hanging" && item.slug === "ember-splatter-bomber-jacket") {
-      // The three patchwork jacket cut-outs already include their wooden
-      // hangers. Only the Ember bomber needs this separate hanger fixture.
-      const hangerMaterial = new THREE.MeshStandardMaterial({
-        color: "#b8955d",
-        metalness: 0.62,
-        roughness: 0.34,
-      });
-      const hangerWidth = Math.min(0.9, width * 0.66);
-      const hangerTop = height / 2 + 0.12;
-      const hangerPoints = [
-        new THREE.Vector3(-hangerWidth / 2, hangerTop - 0.02, -0.075),
-        new THREE.Vector3(-hangerWidth * 0.22, hangerTop - 0.19, -0.075),
-        new THREE.Vector3(0, hangerTop - 0.36, -0.075),
-        new THREE.Vector3(hangerWidth * 0.22, hangerTop - 0.19, -0.075),
-        new THREE.Vector3(hangerWidth / 2, hangerTop - 0.02, -0.075),
-      ];
-      const hangerCurve = new THREE.CatmullRomCurve3(hangerPoints);
-      const hanger = new THREE.Mesh(
-        new THREE.TubeGeometry(hangerCurve, 32, 0.012, 8, false),
-        hangerMaterial,
-      );
-      group.add(hanger);
-      const hookCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, hangerTop - 0.02, -0.075),
-        new THREE.Vector3(0, hangerTop + 0.07, -0.075),
-        new THREE.Vector3(0.045, hangerTop + 0.13, -0.075),
-        new THREE.Vector3(0.075, hangerTop + 0.1, -0.075),
-      ]);
-      group.add(new THREE.Mesh(
-        new THREE.TubeGeometry(hookCurve, 18, 0.011, 8, false),
-        hangerMaterial,
-      ));
-    }
-
     // Physical boutique fixtures sit behind the transparent product silhouette.
     // They are separate meshes, so the original catalogue photo never becomes a
     // rectangular backing card in the showroom.
@@ -1016,9 +981,9 @@ class ShoperaVitrineRoom {
       }
     }
 
-    // Every hanging garment gets a separate wooden hanger and brass hook.
-    // The hanger sits just behind the transparent garment silhouette.
-    if (shape === "hanging") {
+    // Draw exactly one hanger: jacket cut-outs that already contain a wooden
+    // hanger use their own artwork; the Ember cut-out receives this room hanger.
+    if (shape === "hanging" && !item.hasHanger) {
       const hangerWood = new THREE.MeshStandardMaterial({ color: "#b88b5b", roughness: 0.48 });
       const hangerWidth = Math.min(width * 0.54, 0.88);
       const hangerTop = height * 0.43;
