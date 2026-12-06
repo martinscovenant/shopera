@@ -66,6 +66,16 @@ describe("Vitrine room cut-outs", () => {
     expect(catalogueSlugs.every((slug) => getVitrineRoomCutout(slug) !== null)).toBe(true);
   });
 
+  it("preserves the original built-in hanger artwork on the three patchwork jackets", () => {
+    expect(getVitrineRoomCutout("carnival-patchwork-denim-jacket")?.hasHanger).toBe(true);
+    expect(getVitrineRoomCutout("jazz-club-patchwork-hooded-jacket")?.hasHanger).toBe(true);
+    expect(getVitrineRoomCutout("patchwork-heritage-denim-jacket")?.hasHanger).toBe(true);
+  });
+
+  it("uses a separate showroom hanger for the Ember bomber", () => {
+    expect(getVitrineRoomCutout("ember-splatter-bomber-jacket")?.hasHanger).toBe(false);
+  });
+
   it("leaves products without a dedicated room image on their original catalogue media", () => {
     expect(getVitrineRoomCutout("unmapped-product")).toBeNull();
   });
