@@ -113,7 +113,7 @@ class ShoperaVitrineRoom {
     return texture;
   }
 
-  textTexture(title, subtitle, tone = "light") {
+  textTexture(title, subtitle, tone = "light", style = "standard") {
     const canvas = document.createElement("canvas");
     canvas.width = 1200;
     canvas.height = 360;
@@ -122,48 +122,72 @@ class ShoperaVitrineRoom {
     context.textAlign = "center";
     context.textBaseline = "middle";
 
-    // Clothing sits against the deep-green feature wall; the other
-    // displays use the darker ink colour against the light plaster.
-    // This is text-only artwork: the canvas remains fully transparent.
-    const palette = tone === "light"
-      ? { title: "#fff8ed", price: "#e2c18b", rule: "#c49a5b", shadow: "rgba(0, 0, 0, 0.48)" }
-      : { title: "#49372d", price: "#8c6848", rule: "#c2a477", shadow: "rgba(255, 255, 255, 0.22)" };
+    const palettes = {
+      light: { title: "#fff8ed", price: "#e5c997", rule: "#c49a5b", shadow: "rgba(0, 0, 0, 0.48)" },
+      dark: { title: "#49372d", price: "#8c6848", rule: "#c2a477", shadow: "rgba(255, 255, 255, 0.2)" },
+    };
+    const palette = palettes[tone] || palettes.light;
+    const titleSize = { clothing: 108, caps: 88, shoes: 90, bags: 96, objects: 86 }[style] || 88;
+    const priceSize = { clothing: 78, caps: 62, shoes: 64, bags: 68, objects: 60 }[style] || 62;
+    const titleFont = `600 ${titleSize}px Georgia`;
+    const priceFont = `600 ${priceSize}px Arial`;
 
-    const fitText = (value, font, maxWidth, maxLength = 64) => {
-      let result = String(value ?? "").trim().slice(0, maxLength);
+    const wrapTitle = (value, font, maxWidth) => {
+      const words = String(value ?? "").trim().split(/\\s+/).filter(Boolean);
       context.font = font;
-      while (result.length > 8 && context.measureText(result).width > maxWidth) {
-        result = `${result.slice(0, -2).trimEnd()}…`;
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (line && context.measureText(candidate).width > maxWidth) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = candidate;
+        }
       }
-      return result;
+      if (line) lines.push(line);
+      if (lines.length > 2) {
+        lines.length = 2;
+        let last = lines[1];
+        while (last.length > 5 && context.measureText(`${last}…`).width > maxWidth) {
+          last = last.slice(0, -1).trimEnd();
+        }
+        lines[1] = `${last}…`;
+      }
+      return lines.length ? lines : [""];
     };
 
-    const titleFont = "600 108px Georgia";
-    context.fillStyle = palette.title;
+    const titleLines = wrapTitle(title, titleFont, 1100);
     context.font = titleFont;
+    context.fillStyle = palette.title;
     context.shadowColor = palette.shadow;
     context.shadowBlur = 5;
     context.shadowOffsetY = 2;
-    context.fillText(fitText(title, titleFont, 1120), canvas.width / 2, 91);
+    const titlePositions = titleLines.length > 1 ? [62, 142] : [105];
+    titleLines.forEach((line, index) => {
+      context.fillText(line, canvas.width / 2, titlePositions[index]);
+    });
 
     context.shadowColor = "transparent";
     context.shadowBlur = 0;
     context.shadowOffsetY = 0;
     context.fillStyle = palette.rule;
     context.globalAlpha = 0.95;
-    context.fillRect(canvas.width / 2 - 56, 178, 112, 4);
+    const ruleY = titleLines.length > 1 ? 202 : 174;
+    context.fillRect(canvas.width / 2 - 52, ruleY, 104, 4);
 
-    const priceFont = "600 78px Arial";
     context.globalAlpha = 1;
     context.fillStyle = palette.price;
     context.font = priceFont;
-    context.fillText(fitText(subtitle, priceFont, 1120, 42), canvas.width / 2, 278);
+    context.fillText(String(subtitle ?? "").trim().slice(0, 42), canvas.width / 2, 282);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     return texture;
   }
+
   makeProductDisplayTexture(source) {
     try {
       const sourceWidth = source.naturalWidth || source.width;
@@ -467,33 +491,44 @@ class ShoperaVitrineRoom {
     shelf.castShadow = true;
     shelf.receiveShadow = true;
     this.scene.add(shelf);
+
+    // The brass lip follows the rotated shelf's front edge, so side-wall
+    // shelves face into the room just like the rear-wall fixtures.
+    const frontOffset = new THREE.Vector3(0, 0, 0.18)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
     const edge = new THREE.Mesh(
       new THREE.BoxGeometry(width, 0.018, 0.035),
       this.materials.brass,
     );
-    edge.position.set(position[0], position[1] - 0.02, position[2] + 0.18);
+    edge.position.set(
+      position[0] + frontOffset.x,
+      position[1] - 0.02,
+      position[2] + frontOffset.z,
+    );
     edge.rotation.y = rotation;
     this.scene.add(edge);
+    return shelf;
   }
 
-  makeLabel(item, position, rotation, width) {
-    const tone = item.wall === "clothing" ? "light" : "dark";
-    const texture = this.textTexture(item.title, item.price, tone);
-    const labelHeight = width >= 1.2 ? 0.66 : 0.42;
+  makeLabel(item, parent, position, width, style = "standard") {
+    const lightText = style === "clothing" || style === "shoes" || style === "bags";
+    const texture = this.textTexture(item.title, item.price, lightText ? "light" : "dark", style);
+    const labelHeights = { clothing: 0.66, caps: 0.44, shoes: 0.46, bags: 0.5, objects: 0.44 };
     const label = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, labelHeight),
+      new THREE.PlaneGeometry(width, labelHeights[style] || 0.44),
       new THREE.MeshBasicMaterial({
         map: texture,
         transparent: true,
         depthWrite: false,
+        depthTest: false,
         side: THREE.DoubleSide,
         toneMapped: false,
       }),
     );
     label.position.set(...position);
-    label.rotation.y = rotation;
-    label.renderOrder = 2;
-    this.scene.add(label);
+    label.renderOrder = 6;
+    parent.add(label);
+    return label;
   }
 
   buildDisplays() {
@@ -505,7 +540,7 @@ class ShoperaVitrineRoom {
       objects: this.items.filter((item) => item.wall === "objects"),
     };
 
-    // Clothing rail on the feature wall.
+    // Clothing remains the hero display on the deep-green feature wall.
     const rail = new THREE.Mesh(
       new THREE.CylinderGeometry(0.035, 0.035, 8.5, 24),
       this.materials.brass,
@@ -523,71 +558,110 @@ class ShoperaVitrineRoom {
       this.scene.add(support);
     }
 
-    // Pegboard and shelving fixtures.
-    const pegboard = new THREE.Mesh(
-      new THREE.BoxGeometry(0.1, 2.55, 4.9),
-      new THREE.MeshStandardMaterial({ color: "#bc9d75", roughness: 0.68 }),
-    );
-    pegboard.position.set(-4.86, 2.0, -0.65);
-    this.scene.add(pegboard);
-
-    for (let index = 0; index < 3; index += 1) {
-      this.shelf([4.78, 0.82 + index * 1.08, -0.3], 4.6);
-    }
-    for (let index = 0; index < 2; index += 1) {
-      this.shelf([-0.9 + index * 1.9, 0.85 + index * 0.6, 5.72], 1.7, Math.PI);
-    }
-
     groups.clothing.forEach((item, index) => {
       const count = groups.clothing.length;
       const x = count <= 1 ? 0 : -3.65 + (index * 7.3) / (count - 1);
-      // Each room cut-out already contains the garment's wooden hanger and hook.
-      // Use the full hanger-to-hem image at a readable scale. The hook's curved
-      // lower section meets the brass rail at y=2.62; no second hanger is added.
       const garmentHeight = 1.95;
       const garmentTop = 2.86;
       const garmentCentre = garmentTop - garmentHeight / 2;
       this.addProductPiece(item, [x, garmentCentre, -5.33], [0, 0, 0], 1.5, garmentHeight, "hanging");
     });
 
+    // CAPS — a framed walnut pegboard with individual brass display pegs.
+    const pegboard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 2.55, 4.9),
+      new THREE.MeshStandardMaterial({ color: "#bc9d75", roughness: 0.68 }),
+    );
+    pegboard.position.set(-4.86, 2.0, -0.65);
+    this.scene.add(pegboard);
+    for (const y of [0.73, 3.27]) {
+      this.box(0.045, 0.045, 4.96, this.materials.brass, [-4.77, y, -0.65], false);
+    }
+    for (const z of [-3.13, 1.83]) {
+      this.box(0.045, 2.58, 0.045, this.materials.brass, [-4.77, 2.0, z], false);
+    }
     groups.caps.forEach((item, index) => {
       const columns = 3;
       const row = Math.floor(index / columns);
       const col = index % columns;
       const z = -2.05 + col * 1.42;
       const y = 2.7 - row * 0.9;
-      const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.28, 12), this.materials.brass);
+      const rosette = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.105, 0.105, 0.035, 24),
+        this.materials.brass,
+      );
+      rosette.rotation.z = Math.PI / 2;
+      rosette.position.set(-4.77, y - 0.2, z);
+      this.scene.add(rosette);
+      const peg = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.3, 12),
+        this.materials.brass,
+      );
       peg.rotation.z = Math.PI / 2;
-      peg.position.set(-4.65, y - 0.22, z);
+      peg.position.set(-4.61, y - 0.2, z);
       this.scene.add(peg);
-      this.addProductPiece(item, [-4.45, y, z], [0, Math.PI / 2, 0], 0.72, 0.62, "cap");
+      this.addProductPiece(item, [-4.42, y + 0.02, z], [0, Math.PI / 2, 0], 0.76, 0.64, "cap");
     });
 
+    // SHOES — a dedicated dark feature panel with separate floating brass-lip
+    // shelves. Each shoe is clickable and focused independently.
+    this.box(0.1, 3.45, 7.8, this.materials.feature, [4.91, 2.02, -0.15], false);
+    for (const z of [-4.08, 3.78]) {
+      this.box(0.055, 3.38, 0.055, this.materials.brass, [4.82, 2.02, z], false);
+    }
+    for (const y of [0.34, 3.7]) {
+      this.box(0.055, 0.055, 7.86, this.materials.brass, [4.82, y, -0.15], false);
+    }
     groups.shoes.forEach((item, index) => {
-      const row = index % 3;
-      const column = Math.floor(index / 3);
-      const z = -2.65 + column * 1.72;
-      const y = 1.0 + row * 1.08;
-      this.shelf([4.7, y - 0.23, z], 0.95, Math.PI / 2);
-      this.addProductPiece(item, [4.56, y + 0.18, z], [0, -Math.PI / 2, 0], 0.82, 0.5, "shoe");
+      const columns = 4;
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const z = -3.3 + col * 2.05;
+      const y = 0.98 + row * 1.08;
+      this.shelf([4.69, y - 0.29, z], 0.94, -Math.PI / 2);
+      this.addProductPiece(item, [4.48, y + 0.04, z], [0, -Math.PI / 2, 0], 0.82, 0.52, "shoe");
     });
 
+    // BAGS — a dark rear-wall gallery. One long shelf anchors each row and
+    // leaves enough vertical room for the name/price label below each piece.
+    this.box(9.15, 3.45, 0.1, this.materials.feature, [0, 2.08, 5.91], false);
+    for (const x of [-4.52, 4.52]) {
+      this.box(0.045, 3.38, 0.055, this.materials.brass, [x, 2.08, 5.82], false);
+    }
+    const bagColumns = 3;
+    const bagRows = Math.max(1, Math.ceil(groups.bags.length / bagColumns));
+    const bagTop = bagRows >= 3 ? 3.05 : bagRows === 2 ? 2.82 : 2.35;
+    const bagStep = bagRows >= 3 ? 0.94 : 1.34;
+    for (let row = 0; row < bagRows; row += 1) {
+      const itemY = bagTop - row * bagStep;
+      this.shelf([0, itemY - 0.99, 5.66], 8.55, 0);
+    }
     groups.bags.forEach((item, index) => {
-      const row = Math.floor(index / 3);
-      const col = index % 3;
-      const x = -2.95 + col * 2.95;
-      const y = 1.45 + (1 - row) * 1.24;
-      this.addProductPiece(item, [x, y, 5.52], [0, Math.PI, 0], 0.82, 0.92, "bag");
-      this.makeLabel(item, [x, y - 0.61, 5.48], Math.PI, 0.92);
+      const col = index % bagColumns;
+      const row = Math.floor(index / bagColumns);
+      const columnsInRow = Math.min(bagColumns, groups.bags.length - row * bagColumns);
+      const x = columnsInRow === 1 ? 0 : (col - (columnsInRow - 1) / 2) * 2.85;
+      const y = bagTop - row * bagStep;
+      this.addProductPiece(item, [x, y, 5.52], [0, Math.PI, 0], 0.92, 0.88, "bag");
     });
 
+    // OBJECTS & BEAUTY — a lighter, intimate side-wall cabinet at the front
+    // end of the right wall. Individual plinth shelves keep small products
+    // separated and easy to select rather than grouping them into one plane.
+    this.box(0.1, 3.2, 2.95, this.materials.trim, [4.9, 1.98, 4.43], false);
+    for (const z of [2.94, 5.92]) {
+      this.box(0.055, 3.12, 0.055, this.materials.brass, [4.81, 1.98, z], false);
+    }
+    this.box(0.055, 0.055, 2.98, this.materials.brass, [4.81, 0.4, 4.43], false);
+    this.box(0.055, 0.055, 2.98, this.materials.brass, [4.81, 3.56, 4.43], false);
     groups.objects.forEach((item, index) => {
-      const col = index % 3;
-      const row = Math.floor(index / 3);
-      const x = 2.25 + col * 0.86;
-      const y = 1.05 + (row % 2) * 1.1;
-      const z = 4.95 - Math.floor(col / 2) * 0.4;
-      this.addProductPiece(item, [x, y, z], [0, Math.PI, 0], 0.66, 0.82, "object");
+      const columns = 3;
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const z = 3.52 + col * 1.34;
+      const y = 1.2 + row * 1.23;
+      this.shelf([4.68, y - 0.42, z], 0.82, -Math.PI / 2);
+      this.addProductPiece(item, [4.47, y + 0.02, z], [0, -Math.PI / 2, 0], 0.65, 0.76, "object");
     });
   }
 
@@ -697,15 +771,25 @@ class ShoperaVitrineRoom {
       },
     );
 
-    if (shape !== "bag" && shape !== "object") {
-      const labelWidth = Math.max(0.7, width * (shape === "hanging" ? 1.18 : 1.12));
-      const labelHeight = labelWidth >= 1.2 ? 0.66 : 0.42;
-      const labelGap = 0.07;
-      const labelY = position[1] - height / 2 - labelHeight / 2 - labelGap;
-      this.makeLabel(item, [position[0], labelY, position[2] + 0.015], rotation[1], labelWidth);
-    }
+    const labelStyles = {
+      hanging: { style: "clothing", width: Math.max(1.7, width * 1.18), height: 0.66 },
+      cap: { style: "caps", width: 0.96, height: 0.44 },
+      shoe: { style: "shoes", width: 1.02, height: 0.46 },
+      bag: { style: "bags", width: 1.24, height: 0.5 },
+      object: { style: "objects", width: 0.9, height: 0.44 },
+    };
+    const labelConfig = labelStyles[shape] || { style: "objects", width: Math.max(0.9, width), height: 0.44 };
+    const labelGap = 0.07;
+    const labelY = -height / 2 - labelConfig.height / 2 - labelGap;
+    const label = this.makeLabel(
+      item,
+      group,
+      [0, labelY, 0.025],
+      labelConfig.width,
+      labelConfig.style,
+    );
 
-    const record = { item, group, mesh, material, shadow, base: group.position.clone(), baseTint: new THREE.Color("#ffffff"), scale: 1, lift: 0, opacity: 1 };
+    const record = { item, group, mesh, material, shadow, label, base: group.position.clone(), baseTint: new THREE.Color("#ffffff"), scale: 1, lift: 0, opacity: 1 };
     this.meshBySlug.set(item.slug, record);
     this.productMeshes.push(mesh);
   }
@@ -841,10 +925,10 @@ class ShoperaVitrineRoom {
     const views = {
       store: { position: [0, 3.05, 13.15], look: [0, 1.68, 0.15] },
       clothing: { position: [0, 2.18, 7.2], look: [0, 1.75, -5.3] },
-      caps: { position: [-2.2, 2.05, -0.35], look: [-4.65, 1.85, -0.5] },
-      shoes: { position: [2.25, 2.03, -0.15], look: [4.62, 1.62, -0.3] },
-      bags: { position: [0, 2.18, 2.15], look: [0, 1.7, 5.5] },
-      objects: { position: [2.15, 1.95, 2.7], look: [4.3, 1.55, 4.9] },
+      caps: { position: [-2.05, 2.05, -0.25], look: [-4.68, 1.9, -0.55] },
+      shoes: { position: [1.75, 2.0, -0.25], look: [4.68, 1.85, -0.15] },
+      bags: { position: [0, 2.08, 2.05], look: [0, 2.05, 5.62] },
+      objects: { position: [1.7, 1.95, 4.28], look: [4.68, 1.9, 4.42] },
     };
     return views[name] || views.store;
   }
@@ -862,6 +946,7 @@ class ShoperaVitrineRoom {
       record.group.visible = name === "store" || record.item.wall === name;
       record.material.opacity = 1;
       record.material.transparent = true;
+      if (record.label) record.label.material.opacity = 1;
       if (record.material.color) record.material.color.set("#ffffff");
       if (slug === this.hoveredSlug) record.scale = 1;
     });
@@ -874,14 +959,19 @@ class ShoperaVitrineRoom {
     this.selectedSlug = slug;
     this.viewName = record.item.wall;
     this.meshBySlug.forEach((itemRecord, itemSlug) => {
-      itemRecord.group.visible = true;
-      itemRecord.material.opacity = itemSlug === slug ? 1 : 0.12;
+      itemRecord.group.visible = itemRecord.item.wall === record.item.wall;
+      const opacity = itemSlug === slug ? 1 : 0.18;
+      itemRecord.material.opacity = opacity;
+      if (itemRecord.label) itemRecord.label.material.opacity = itemSlug === slug ? 1 : 0.24;
     });
 
     const position = record.group.position;
     const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(record.group.quaternion);
     const smallScreen = window.matchMedia("(max-width: 760px)").matches;
-    const focusDistance = smallScreen ? 3.55 : 2.95;
+    const focusDistances = { cap: 3.3, shoe: 3.25, bag: 3.45, object: 3.05, hanging: 2.95 };
+    const focusDistance = smallScreen
+      ? (focusDistances[record.group.userData.shape] || 3.45) + 0.35
+      : (focusDistances[record.group.userData.shape] || 3.0);
 
     // Move in close enough to inspect the garment, while leaving a little
     // breathing room above it. On phones, aim slightly below the garment so
@@ -1014,8 +1104,11 @@ class ShoperaVitrineRoom {
     this.meshBySlug.forEach((record, slug) => {
       const isFocus = slug === this.selectedSlug;
       const isHover = !this.selectedSlug && slug === this.hoveredSlug;
-      const targetScale = isFocus ? 1.16 : isHover ? 1.08 : 1;
-      const targetLift = isFocus ? 0.16 : isHover ? 0.08 : 0;
+      const shape = record.group.userData.shape;
+      const focusScale = { cap: 1.16, shoe: 1.13, bag: 1.18, object: 1.16, hanging: 1.16 }[shape] || 1.15;
+      const hoverScale = { cap: 1.1, shoe: 1.08, bag: 1.09, object: 1.1, hanging: 1.08 }[shape] || 1.08;
+      const targetScale = isFocus ? focusScale : isHover ? hoverScale : 1;
+      const targetLift = isFocus ? (shape === "shoe" ? 0.1 : 0.16) : isHover ? 0.07 : 0;
       const ease = calm ? 1 : easing(8, delta);
       record.scale += (targetScale - record.scale) * ease;
       record.lift += (targetLift - record.lift) * ease;
