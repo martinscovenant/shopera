@@ -265,40 +265,60 @@ class ShoperaVitrineRoom {
 
   buildHanger(width) {
     const hanger = new THREE.Group();
-    hanger.position.set(0, 0, -0.035);
+    // Keep the hanger just behind the garment plane so the fabric naturally
+    // covers the centre while the wooden shoulders remain visible at the neck.
+    hanger.position.set(0, 0, -0.075);
+
+    const wood = new THREE.MeshStandardMaterial({
+      color: "#b8793e",
+      roughness: 0.48,
+      metalness: 0.02,
+    });
     const brass = new THREE.MeshStandardMaterial({
       color: "#b8955d",
-      metalness: 0.78,
-      roughness: 0.3,
+      metalness: 0.82,
+      roughness: 0.26,
     });
-    const addWire = (start, end, radius = 0.012) => {
+
+    const addBar = (start, end, radius, material) => {
       const from = new THREE.Vector3(...start);
       const to = new THREE.Vector3(...end);
       const direction = new THREE.Vector3().subVectors(to, from);
-      const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
-        brass,
+      const bar = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, direction.length(), 12),
+        material,
       );
-      wire.position.copy(from).add(to).multiplyScalar(0.5);
-      wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
-      wire.castShadow = true;
-      hanger.add(wire);
+      bar.position.copy(from).add(to).multiplyScalar(0.5);
+      bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      bar.castShadow = true;
+      hanger.add(bar);
     };
 
-    const half = width * 0.39;
-    addWire([-half, 0.43, 0], [0, 0.69, 0], 0.014);
-    addWire([0, 0.69, 0], [half, 0.43, 0], 0.014);
-    addWire([-half, 0.43, 0], [half, 0.43, 0], 0.01);
+    // A broad wooden shoulder frame, rather than the thin wire triangle.
+    // Its width follows the displayed garment so it reads as a real coat hanger.
+    const half = width * 0.43;
+    const shoulderY = 0.405;
+    const neckY = 0.655;
+    addBar([-half, shoulderY, 0], [0, neckY, 0], 0.043, wood);
+    addBar([0, neckY, 0], [half, shoulderY, 0], 0.043, wood);
+    addBar([-half, shoulderY, 0], [half, shoulderY, 0], 0.022, wood);
 
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.055), wood);
+    neck.position.set(0, neckY - 0.015, 0);
+    neck.castShadow = true;
+    hanger.add(neck);
+
+    // A metal hook with an open curl, centred on the brass rail.
     const hookCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.68, 0),
-      new THREE.Vector3(0, 0.82, 0),
-      new THREE.Vector3(0.055, 0.87, 0),
-      new THREE.Vector3(0.105, 0.83, 0),
-      new THREE.Vector3(0.09, 0.76, 0),
+      new THREE.Vector3(0, neckY + 0.015, 0.005),
+      new THREE.Vector3(0, 0.735, 0.005),
+      new THREE.Vector3(0.025, 0.79, 0.005),
+      new THREE.Vector3(0.085, 0.785, 0.005),
+      new THREE.Vector3(0.105, 0.735, 0.005),
+      new THREE.Vector3(0.078, 0.695, 0.005),
     ]);
     const hook = new THREE.Mesh(
-      new THREE.TubeGeometry(hookCurve, 18, 0.012, 7, false),
+      new THREE.TubeGeometry(hookCurve, 24, 0.014, 8, false),
       brass,
     );
     hook.castShadow = true;
@@ -609,11 +629,10 @@ class ShoperaVitrineRoom {
     mesh.userData.slug = item.slug;
     group.add(mesh);
 
-    // Some dedicated garment cut-outs include their own wooden hanger.
-    // Draw a room hanger only for pieces (such as the Ember bomber) that do not.
-    // Every dedicated transparent jacket cut-out includes its own wooden hanger.
-    // A second procedural wire hanger would appear as a duplicate above the garment.
-    const hanger = shape === "hanging" && !item.isCutout ? this.buildHanger(width) : null;
+    // Draw a matching full-size wooden hanger behind every garment. This makes
+    // the hanger legible at showroom distance, including for products whose
+    // cut-out includes only a small hanger or no hanger at all.
+    const hanger = shape === "hanging" ? this.buildHanger(width) : null;
     if (hanger) group.add(hanger);
 
     const shadow = new THREE.Mesh(
@@ -677,13 +696,13 @@ class ShoperaVitrineRoom {
     };
     this.onClose = () => this.closeProduct();
     this.onVariant = (event) => {
-      const { slug, colour } = event.detail || {};
+      const { slug } = event.detail || {};
       const record = this.meshBySlug.get(slug);
       if (!record) return;
-      const clean = String(colour || "").toLowerCase();
-      const names = ["black", "white", "cream", "ivory", "brown", "tan", "navy", "blue", "indigo", "red", "green", "olive", "grey", "gray", "pink", "orange", "yellow", "purple"];
-      const matched = names.find((name) => clean.includes(name));
-      record.material.color.set(matched || "#ffffff");
+      // These room images are photographs, not monochrome 3D materials.
+      // Tinting a value such as "Black & Orange" blackened the entire cut-out.
+      // Preserve the source artwork until a true variant-specific room image exists.
+      record.material.color.set("#ffffff");
       this.kick();
     };
     this.onAdd = (event) => this.flyToCart(event.detail?.slug);
