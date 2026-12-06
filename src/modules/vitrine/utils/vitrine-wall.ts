@@ -1,10 +1,22 @@
 export type VitrineWall = "clothing" | "caps" | "shoes" | "bags" | "objects";
 
 const WALL_RULES: Array<{ wall: VitrineWall; pattern: RegExp }> = [
-  { wall: "caps", pattern: /\b(cap|caps|hat|hats|headwear|beanie)\b/i },
-  { wall: "shoes", pattern: /\b(shoe|shoes|footwear|sneaker|sneakers|boot|boots|sandal|sandals|heels)\b/i },
-  { wall: "bags", pattern: /\b(bag|bags|handbag|handbags|backpack|backpacks|tote|luggage|purse)\b/i },
-  { wall: "objects", pattern: /\b(beauty|skincare|skin care|makeup|cosmetic|fragrance|perfume|hair|jewell?ery|watch|accessor(y|ies)|home|lifestyle)\b/i },
+  {
+    wall: "caps",
+    pattern: /\b(cap|caps|hat|hats|headwear|beanie|beanies|snapback|snapbacks|visor|visors)\b/i,
+  },
+  {
+    wall: "shoes",
+    pattern: /\b(shoe|shoes|footwear|sneaker|sneakers|trainer|trainers|boot|boots|sandal|sandals|heel|heels|slipper|slippers|loafer|loafers|clog|clogs|mule|mules|flats|slides)\b/i,
+  },
+  {
+    wall: "bags",
+    pattern: /\b(bag|bags|handbag|handbags|backpack|backpacks|tote|totes|luggage|purse|purses|clutch|clutches|wallet|wallets|duffel|duffels|crossbody|satchel|satchels|messenger)\b/i,
+  },
+  {
+    wall: "objects",
+    pattern: /\b(beauty|skincare|skin care|makeup|cosmetic|cosmetics|fragrance|perfume|haircare|hair care|shampoo|conditioner|jewell?ery|watch|watches|accessor(y|ies)|home|lifestyle|eyewear|sunglasses|belt|belts|scarf|scarves|socks|keychain|keychains)\b/i,
+  },
 ];
 
 export const VITRINE_WALL_LABELS: Record<VitrineWall, string> = {
