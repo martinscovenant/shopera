@@ -33,6 +33,7 @@ class ShoperaVitrineRoom {
     this.roomScaleX = 1.65;
     this.roomScaleZ = 1.65;
     this.walkOffsetX = 0;
+    this.walkOffsetZ = 0;
     this.drag = null;
     this.focusTint = null;
 
@@ -934,6 +935,7 @@ class ShoperaVitrineRoom {
         startYaw: this.orbitYaw,
         startPitch: this.orbitPitch,
         startWalkOffsetX: this.walkOffsetX,
+        startWalkOffsetZ: this.walkOffsetZ,
         pointerId: event.pointerId,
         pointerType: event.pointerType,
         captured: false,
@@ -972,13 +974,16 @@ class ShoperaVitrineRoom {
       // Move the camera and its look target together so the customer travels
       // continuously from the left-hand displays through the centre to the
       // right-hand displays. A full-width swipe covers the complete aisle.
-      this.walkOffsetX = clamp(
-        this.drag.startWalkOffsetX - (dx / Math.max(1, this.root.clientWidth)) * 12.5,
-        -6.2,
-        6.2,
-      );
-      // Keep only a small optional look-around angle; horizontal gestures are
-      // primarily navigation, not an orbit that can strand the camera outside.
+      const swipeDistance = (dx / Math.max(1, this.root.clientWidth)) * 12.5;
+      if (this.viewName === "store" || this.viewName === "clothing") {
+        this.walkOffsetX = clamp(this.drag.startWalkOffsetX - swipeDistance, -6.2, 6.2);
+      } else {
+        const limits = { caps: 2.7, shoes: 3.7, bags: 1.65, objects: 1.45 };
+        const limit = limits[this.viewName] || 2.4;
+        this.walkOffsetZ = clamp(this.drag.startWalkOffsetZ + swipeDistance, -limit, limit);
+      }
+      // Side-to-side gestures travel along the active display bay; they no
+      // longer rotate the room like a flat carousel.
       this.orbitYaw = clamp(
         this.drag.startYaw - (dx / Math.max(1, this.root.clientWidth)) * 0.16,
         -0.18,
@@ -1084,6 +1089,7 @@ class ShoperaVitrineRoom {
     this.orbitYaw = 0;
     this.orbitPitch = 0;
     this.walkOffsetX = 0;
+    this.walkOffsetZ = 0;
     const view = this.getView(name);
     this.desiredPosition.set(...view.position);
     this.desiredLook.set(...view.look);
@@ -1236,9 +1242,12 @@ class ShoperaVitrineRoom {
     if (view) {
       const baseLook = new THREE.Vector3(...view.look);
       const basePosition = new THREE.Vector3(...view.position);
-      if (this.viewName === "store") {
+      if (this.viewName === "store" || this.viewName === "clothing") {
         baseLook.x += this.walkOffsetX;
         basePosition.x += this.walkOffsetX;
+      } else {
+        baseLook.z += this.walkOffsetZ;
+        basePosition.z += this.walkOffsetZ;
       }
       const direction = basePosition.sub(baseLook);
       const radius = direction.length();
