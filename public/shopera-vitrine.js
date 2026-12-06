@@ -715,7 +715,8 @@ class ShoperaVitrineRoom {
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.userData.slug = item.slug;
-    mesh.position.z = 0.035;
+    // Preserve the original clothing rail depth; offset only the new fixtures.
+    mesh.position.z = shape === "hanging" ? 0 : 0.035;
     mesh.rotation.z = shape === "shoe" ? -0.065 : shape === "bag" ? 0.025 : 0;
     group.add(mesh);
 
@@ -882,25 +883,8 @@ class ShoperaVitrineRoom {
       },
     );
 
-    const labelStyles = {
-      hanging: { style: "clothing", width: Math.max(1.7, width * 1.18), height: 0.66 },
-      cap: { style: "caps", width: 0.96, height: 0.44 },
-      shoe: { style: "shoes", width: 1.02, height: 0.46 },
-      bag: { style: "bags", width: 1.0, height: 0.5 },
-      object: { style: "objects", width: 0.9, height: 0.44 },
-      "small-object": { style: "objectsCompact", width: 0.68, height: 0.2 },
-    };
-    const labelConfig = labelStyles[shape] || { style: "objects", width: Math.max(0.9, width), height: 0.44 };
-    const labelGap = 0.07;
-    const labelY = -height / 2 - labelConfig.height / 2 - labelGap;
-    const label = this.makeLabel(
-      item,
-      group,
-      [0, labelY, 0.025],
-      labelConfig.width,
-      labelConfig.style,
-    );
-
+    // Product names and prices belong in the detail panel, not on showroom fixtures.
+    const label = null;
     const record = { item, group, mesh, material, shadow, label, base: group.position.clone(), baseTint: new THREE.Color("#ffffff"), scale: 1, lift: 0, opacity: 1 };
     this.meshBySlug.set(item.slug, record);
     this.productMeshes.push(mesh);
