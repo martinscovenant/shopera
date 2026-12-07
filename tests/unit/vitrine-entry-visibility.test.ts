@@ -97,7 +97,7 @@ describe("Shopera Vitrine visibility safeguards", () => {
   it("preserves the source sRGB product colours outside the room tone-mapping", () => {
     expect(renderer).toContain("toneMapped: false,");
     expect(renderer).toContain("displayTexture.colorSpace = THREE.SRGBColorSpace;");
-    expect(renderer).toContain("source photograph's sRGB profile");
+    expect(renderer).toContain("displayTexture.needsUpdate = true;");
   });
 
   it("renders the room before reporting the 3D scene ready", () => {
