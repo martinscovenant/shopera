@@ -78,6 +78,7 @@ class ShoperaVitrineRoom {
     this.productMeshes = [];
 
     this.buildRoom();
+    this.buildLuxuryBoutique();
     this.buildDisplays();
     this.scene.scale.set(this.roomScaleX, 1, this.roomScaleZ);
     this.scene.fog = new THREE.Fog("#d9ccbb", 25, 58);
@@ -421,36 +422,6 @@ class ShoperaVitrineRoom {
     logo.position.set(0, 3.15, -5.88);
     this.scene.add(logo);
 
-    // A dressed, abstract mannequin display gives the room a human-scale focal point.
-    const mannequin = new THREE.Group();
-    mannequin.position.set(1.48, 0, 1.72);
-    mannequin.scale.setScalar(0.72);
-    this.scene.add(mannequin);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: "#d7c6af", roughness: 0.9 });
-    const standMat = new THREE.MeshStandardMaterial({ color: "#44362c", metalness: 0.35, roughness: 0.5 });
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.09, 28), standMat);
-    pedestal.position.y = 0.05;
-    mannequin.add(pedestal);
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.78, 5, 14), bodyMat);
-    torso.position.y = 1.42;
-    mannequin.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), bodyMat);
-    head.position.y = 2.12;
-    mannequin.add(head);
-    for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.58, 4, 10), bodyMat);
-      arm.position.set(side * 0.39, 1.46, 0);
-      arm.rotation.z = side * -0.22;
-      mannequin.add(arm);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.58, 4, 10), bodyMat);
-      leg.position.set(side * 0.14, 0.57, 0);
-      mannequin.add(leg);
-    }
-    const outfit = new THREE.MeshStandardMaterial({ color: "#654a38", roughness: 0.88 });
-    const jacket = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.55, 5, 14), outfit);
-    jacket.scale.set(1.1, 1, 0.82);
-    jacket.position.y = 1.52;
-    mannequin.add(jacket);
 
     // Framed abstract campaign prints, in place of optional Shopify poster uploads.
     const posterColours = [
@@ -494,40 +465,6 @@ class ShoperaVitrineRoom {
       this.scene.add(art);
       campaignArtMeshes.push(art);
     });
-
-    // Additional mannequins create styled focal points along the side aisle.
-    const addMannequin = (position, outfitColour, scale = 0.66) => {
-      const display = new THREE.Group();
-      display.position.set(...position);
-      display.scale.setScalar(scale);
-      const body = new THREE.MeshStandardMaterial({ color: "#d7c6af", roughness: 0.92 });
-      const outfitMaterial = new THREE.MeshStandardMaterial({ color: outfitColour, roughness: 0.86 });
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.075, 28), brass);
-      base.position.y = 0.045;
-      display.add(base);
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.76, 5, 14), body);
-      torso.position.y = 1.43;
-      display.add(torso);
-      const jacketShape = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.6, 5, 14), outfitMaterial);
-      jacketShape.scale.set(1.12, 1, 0.86);
-      jacketShape.position.y = 1.52;
-      display.add(jacketShape);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), body);
-      head.position.y = 2.12;
-      display.add(head);
-      for (const side of [-1, 1]) {
-        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.58, 4, 10), body);
-        arm.position.set(side * 0.39, 1.47, 0);
-        arm.rotation.z = side * -0.2;
-        display.add(arm);
-        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.58, 4, 10), body);
-        leg.position.set(side * 0.14, 0.58, 0);
-        display.add(leg);
-      }
-      this.scene.add(display);
-    };
-    addMannequin([-3.72, 0, 2.15], "#eee7db", 0.66);
-    addMannequin([3.78, 0, 4.45], "#76513d", 0.64);
 
     // Botanical floor arrangements below provide the showroom greenery and flowers.
 
@@ -637,6 +574,335 @@ class ShoperaVitrineRoom {
     });
 
     this.materials = { brass, oak, dark, trim, wall, feature };
+  }
+
+  addBoutiqueArch(position, rotation, width, height, panelColour = "#33443a") {
+    const group = new THREE.Group();
+    group.position.set(...position);
+    group.rotation.y = rotation;
+    this.scene.add(group);
+
+    const radius = width / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(-radius, 0);
+    shape.lineTo(-radius, height - radius);
+    shape.absarc(0, height - radius, radius, Math.PI, 0, true);
+    shape.lineTo(radius, 0);
+    shape.closePath();
+
+    const panel = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape),
+      new THREE.MeshStandardMaterial({
+        color: panelColour,
+        roughness: 0.84,
+        side: THREE.DoubleSide,
+      }),
+    );
+    panel.position.z = -0.095;
+    group.add(panel);
+
+    const points = [
+      new THREE.Vector3(-radius, 0.05, 0.015),
+      new THREE.Vector3(-radius, height - radius, 0.015),
+    ];
+    for (let index = 0; index <= 24; index += 1) {
+      const angle = Math.PI - (Math.PI * index) / 24;
+      points.push(new THREE.Vector3(
+        Math.cos(angle) * radius,
+        height - radius + Math.sin(angle) * radius,
+        0.015,
+      ));
+    }
+    points.push(new THREE.Vector3(radius, 0.05, 0.015));
+
+    const frameCurve = new THREE.CatmullRomCurve3(points, false, "centripetal");
+    const brassFrame = new THREE.Mesh(
+      new THREE.TubeGeometry(frameCurve, 64, 0.038, 9, false),
+      this.boutiqueBrass,
+    );
+    group.add(brassFrame);
+
+    const innerRadius = radius - 0.105;
+    const innerPoints = [
+      new THREE.Vector3(-innerRadius, 0.13, 0.03),
+      new THREE.Vector3(-innerRadius, height - radius + 0.06, 0.03),
+    ];
+    for (let index = 0; index <= 24; index += 1) {
+      const angle = Math.PI - (Math.PI * index) / 24;
+      innerPoints.push(new THREE.Vector3(
+        Math.cos(angle) * innerRadius,
+        height - radius + 0.06 + Math.sin(angle) * innerRadius,
+        0.03,
+      ));
+    }
+    innerPoints.push(new THREE.Vector3(innerRadius, 0.13, 0.03));
+    const innerCurve = new THREE.CatmullRomCurve3(innerPoints, false, "centripetal");
+    group.add(new THREE.Mesh(
+      new THREE.TubeGeometry(innerCurve, 64, 0.012, 7, false),
+      this.boutiqueGlow,
+    ));
+
+    const ledge = new THREE.Mesh(
+      new THREE.BoxGeometry(width * 0.78, 0.065, 0.34),
+      this.materials.oak,
+    );
+    ledge.position.set(0, 0.25, 0.045);
+    ledge.castShadow = true;
+    group.add(ledge);
+
+    const light = new THREE.PointLight("#f6bd80", 0.42, 3.1, 2);
+    light.position.set(0, height * 0.62, 0.36);
+    group.add(light);
+
+    return group;
+  }
+
+  addBoutiqueMannequin(position, style, outfitColour, lowerColour, accentColour) {
+    const display = new THREE.Group();
+    display.position.set(...position);
+    display.scale.setScalar(0.9);
+    this.scene.add(display);
+
+    const porcelain = new THREE.MeshStandardMaterial({ color: "#e8ddce", roughness: 0.72 });
+    const outfit = new THREE.MeshStandardMaterial({ color: outfitColour, roughness: 0.76 });
+    const lower = new THREE.MeshStandardMaterial({ color: lowerColour, roughness: 0.84 });
+    const accent = new THREE.MeshStandardMaterial({ color: accentColour, metalness: 0.34, roughness: 0.42 });
+    const shoe = new THREE.MeshStandardMaterial({ color: "#30251f", roughness: 0.48 });
+
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.32, 0.085, 32),
+      this.materials.dark,
+    );
+    pedestal.position.y = 0.055;
+    display.add(pedestal);
+
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.26, 14),
+      this.boutiqueBrass,
+    );
+    stem.position.y = 0.22;
+    display.add(stem);
+
+    const legGeometry = new THREE.CapsuleGeometry(0.095, 0.64, 4, 12);
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(legGeometry, style === "dress" ? porcelain : lower);
+      leg.position.set(side * 0.125, 0.69, 0);
+      display.add(leg);
+
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), shoe);
+      foot.scale.set(1.35, 0.48, 1.85);
+      foot.position.set(side * 0.13, 0.16, 0.055);
+      display.add(foot);
+    }
+
+    if (style === "dress") {
+      const dress = new THREE.Mesh(
+        new THREE.LatheGeometry([
+          new THREE.Vector2(0.145, 0),
+          new THREE.Vector2(0.18, 0.16),
+          new THREE.Vector2(0.34, 0.58),
+          new THREE.Vector2(0.29, 0.86),
+          new THREE.Vector2(0.2, 1.08),
+          new THREE.Vector2(0.145, 1.2),
+        ], 32),
+        outfit,
+      );
+      dress.position.y = 0.67;
+      dress.castShadow = true;
+      display.add(dress);
+
+      const waist = new THREE.Mesh(
+        new THREE.TorusGeometry(0.195, 0.018, 8, 28),
+        accent,
+      );
+      waist.rotation.x = Math.PI / 2;
+      waist.position.y = 1.28;
+      display.add(waist);
+    } else {
+      const jacket = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.205, 0.29, 0.86, 24, 1, false),
+        outfit,
+      );
+      jacket.position.y = 1.49;
+      jacket.castShadow = true;
+      display.add(jacket);
+
+      const hem = new THREE.Mesh(
+        new THREE.TorusGeometry(0.255, 0.018, 8, 28),
+        accent,
+      );
+      hem.rotation.x = Math.PI / 2;
+      hem.position.y = 1.08;
+      display.add(hem);
+
+      const placket = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.69, 0.018),
+        accent,
+      );
+      placket.position.set(0, 1.5, 0.205);
+      display.add(placket);
+
+      for (const y of [1.28, 1.48, 1.68]) {
+        const button = new THREE.Mesh(
+          new THREE.SphereGeometry(0.025, 10, 8),
+          this.boutiqueBrass,
+        );
+        button.position.set(0.045, y, 0.22);
+        display.add(button);
+      }
+
+      const lapelShape = new THREE.Shape();
+      lapelShape.moveTo(0, 0);
+      lapelShape.lineTo(0.16, 0.27);
+      lapelShape.lineTo(0.1, 0.36);
+      lapelShape.closePath();
+      const lapel = new THREE.Mesh(
+        new THREE.ShapeGeometry(lapelShape),
+        accent,
+      );
+      lapel.position.set(-0.16, 1.68, 0.215);
+      lapel.material.side = THREE.DoubleSide;
+      display.add(lapel);
+    }
+
+    const torso = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.205, 0.45, 5, 16),
+      porcelain,
+    );
+    torso.position.y = 1.55;
+    torso.position.z = -0.015;
+    display.add(torso);
+
+    const neck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.085, 0.2, 16),
+      porcelain,
+    );
+    neck.position.y = 2.04;
+    display.add(neck);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.17, 24, 18),
+      porcelain,
+    );
+    head.scale.set(0.92, 1.12, 0.9);
+    head.position.y = 2.22;
+    display.add(head);
+
+    const sleeveGeometry = new THREE.CapsuleGeometry(0.075, 0.48, 4, 12);
+    for (const side of [-1, 1]) {
+      const sleeve = new THREE.Mesh(sleeveGeometry, outfit);
+      sleeve.position.set(side * 0.31, 1.51, 0);
+      sleeve.rotation.z = side * -0.23;
+      display.add(sleeve);
+
+      const cuff = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14),
+        accent,
+      );
+      cuff.position.set(side * 0.39, 1.22, 0);
+      cuff.rotation.z = side * -0.23;
+      display.add(cuff);
+    }
+
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.105, 0.025, 8, 22, Math.PI),
+      accent,
+    );
+    collar.rotation.z = Math.PI;
+    collar.position.set(0, 1.93, 0.015);
+    display.add(collar);
+  }
+
+  buildLuxuryBoutique() {
+    this.boutiqueBrass = new THREE.MeshStandardMaterial({
+      color: "#c59a5f",
+      metalness: 0.76,
+      roughness: 0.26,
+      emissive: "#68401f",
+      emissiveIntensity: 0.2,
+    });
+    this.boutiqueGlow = new THREE.MeshStandardMaterial({
+      color: "#f7c88f",
+      emissive: "#b56c34",
+      emissiveIntensity: 0.72,
+      metalness: 0.12,
+      roughness: 0.32,
+    });
+
+    // A glazed skylight replaces the impression of a low, unbroken ceiling.
+    const skylight = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 8.1),
+      new THREE.MeshPhysicalMaterial({
+        color: "#d7e2df",
+        roughness: 0.16,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    skylight.rotation.x = Math.PI / 2;
+    skylight.position.set(0, 4.105, 0);
+    this.scene.add(skylight);
+
+    for (const x of [-2.86, 2.86]) {
+      this.box(0.1, 0.1, 8.25, this.boutiqueBrass, [x, 4.08, 0], false);
+    }
+    for (const z of [-3.95, -2.0, 0, 2.0, 3.95]) {
+      this.box(5.82, 0.075, 0.085, this.boutiqueBrass, [0, 4.08, z], false);
+    }
+
+    // Warm-lit arched niches transform the flat display walls into a boutique gallery.
+    const rearPositions = [-3.68, -1.23, 1.23, 3.68];
+    rearPositions.forEach((x, index) => {
+      this.addBoutiqueArch([x, 0.34, -5.78], 0, 2.08, 3.35,
+        index % 2 ? "#3c493d" : "#51443a");
+    });
+
+    const sidePositions = [-3.82, -1.27, 1.27, 3.82];
+    sidePositions.forEach((z, index) => {
+      this.addBoutiqueArch([-4.83, 0.32, z], Math.PI / 2, 2.12, 3.34,
+        index % 2 ? "#514238" : "#4a5142");
+      this.addBoutiqueArch([4.83, 0.32, z], -Math.PI / 2, 2.12, 3.34,
+        index % 2 ? "#454438" : "#514238");
+    });
+
+    // Architectural columns and warm ceiling spots add scale and depth to the room.
+    for (const x of [-4.72, -2.5, 0, 2.5, 4.72]) {
+      const column = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 3.92, 0.16),
+        new THREE.MeshStandardMaterial({ color: "#d1bea3", roughness: 0.82 }),
+      );
+      column.position.set(x, 2.08, -5.9);
+      this.scene.add(column);
+      const capital = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, 0.12, 0.28),
+        this.boutiqueBrass,
+      );
+      capital.position.set(x, 3.92, -5.86);
+      this.scene.add(capital);
+    }
+
+    // Low merchandise islands keep the central aisle curated, not empty.
+    const foldedFabrics = ["#d8c6ad", "#786052", "#3e5147", "#c5a67d"];
+    for (const x of [-1.62, 1.62]) {
+      this.box(1.52, 0.66, 1.06, this.materials.oak, [x, 0.39, -0.48]);
+      this.box(1.62, 0.065, 1.16, this.boutiqueBrass, [x, 0.75, -0.48], false);
+      this.box(1.56, 0.045, 1.1, this.materials.trim, [x, 0.8, -0.48], false);
+      for (let stack = 0; stack < 3; stack += 1) {
+        const fabric = new THREE.MeshStandardMaterial({
+          color: foldedFabrics[(stack + (x > 0 ? 1 : 0)) % foldedFabrics.length],
+          roughness: 0.95,
+        });
+        this.box(0.46, 0.105, 0.42, fabric, [x - 0.38 + stack * 0.37, 0.88, -0.48], false);
+        this.box(0.4, 0.07, 0.38, fabric, [x - 0.38 + stack * 0.37, 0.965, -0.48], false);
+      }
+    }
+
+    // Full-height styled mannequins wear distinct outfits and sit outside category sightlines.
+    this.addBoutiqueMannequin([-2.78, 0, 1.62], "tailored", "#e6d6c0", "#302b29", "#bd9866");
+    this.addBoutiqueMannequin([2.78, 0, 1.62], "dress", "#784c45", "#302b29", "#caa16c");
   }
 
   shelf(position, width, rotation = 0) {
@@ -1283,15 +1549,13 @@ class ShoperaVitrineRoom {
   }
 
   getView(name) {
-    // The room is widened and deepened by the parent scene transform. These
-    // stops are world-space positions aligned with each finished display bay.
     const views = {
-      store: { position: [0, 2.72, 7.45], look: [0, 1.78, -0.35] },
-      clothing: { position: [0, 2.28, -0.75], look: [0, 1.86, -8.75] },
-      caps: { position: [-4.2, 2.12, -0.1], look: [-7.55, 1.92, -1.1] },
-      shoes: { position: [4.2, 2.08, -0.2], look: [7.55, 1.86, -0.25] },
-      bags: { position: [-4.2, 2.12, 6.6], look: [-7.55, 2.05, 6.6] },
-      objects: { position: [4.2, 1.98, 7.0], look: [7.55, 1.9, 7.3] },
+      store: { position: [0, 3.08, 9.15], look: [0, 1.55, -0.85] },
+      clothing: { position: [0, 2.75, 0.35], look: [0, 1.86, -5.65] },
+      caps: { position: [-3.0, 2.5, -0.15], look: [-7.35, 1.82, -1.05] },
+      shoes: { position: [3.0, 2.48, -0.2], look: [7.35, 1.82, -0.25] },
+      bags: { position: [-3.0, 2.5, 6.55], look: [-7.35, 1.82, 6.55] },
+      objects: { position: [3.0, 2.62, 7.0], look: [7.35, 1.72, 7.15] },
     };
     return views[name] || views.store;
   }

@@ -76,6 +76,17 @@ describe("Vitrine room cut-outs", () => {
     expect(getVitrineRoomCutout("ember-splatter-bomber-jacket")?.hasHanger).toBe(false);
   });
 
+  it("maps the current Ember catalogue slug to the same transparent cut-out", () => {
+    const current = getVitrineRoomCutout("ember-splash-bomber-jacket");
+    const legacy = getVitrineRoomCutout("ember-splatter-bomber-jacket");
+
+    expect(current).toEqual(legacy);
+    expect(current?.imageUrl).toBe(
+      "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
+    );
+    expect(current?.hasHanger).toBe(false);
+  });
+
   it("leaves products without a dedicated room image on their original catalogue media", () => {
     expect(getVitrineRoomCutout("unmapped-product")).toBeNull();
   });
