@@ -869,7 +869,7 @@ class ShoperaVitrineRoom {
     });
 
     // Architectural columns and warm ceiling spots add scale and depth to the room.
-    for (const x of [-4.72, -2.5, 0, 2.5, 4.72]) {
+    for (const x of [-4.72, -2.5, 2.5, 4.72]) {
       const column = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 3.92, 0.16),
         new THREE.MeshStandardMaterial({ color: "#d1bea3", roughness: 0.82 }),
