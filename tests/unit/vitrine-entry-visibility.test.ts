@@ -41,7 +41,7 @@ describe("Shopera Vitrine visibility safeguards", () => {
 
   it("builds the luxury boutique architecture and styled mannequin displays", () => {
     expect(renderer).toContain("this.buildLuxuryBoutique();");
-    expect(renderer).toContain("new THREE.PlaneGeometry(5.6, 8.1)");
+    expect(renderer).toContain("new THREE.PlaneGeometry(5.48, 7.98)");
     expect(renderer).toContain("this.addBoutiqueArch");
     expect(renderer).toContain('this.addBoutiqueMannequin([2.78, 0, 1.62], "dress"');
   });
