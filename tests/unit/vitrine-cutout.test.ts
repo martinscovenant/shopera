@@ -72,8 +72,8 @@ describe("Vitrine room cut-outs", () => {
     expect(getVitrineRoomCutout("patchwork-heritage-denim-jacket")?.hasHanger).toBe(true);
   });
 
-  it("uses a separate showroom hanger for the Ember bomber", () => {
-    expect(getVitrineRoomCutout("ember-splatter-bomber-jacket")?.hasHanger).toBe(false);
+  it("uses the hanger already included in the Ember bomber cut-out", () => {
+    expect(getVitrineRoomCutout("ember-splatter-bomber-jacket")?.hasHanger).toBe(true);
   });
 
   it("maps the current Ember catalogue slug to the same transparent cut-out", () => {
@@ -84,7 +84,12 @@ describe("Vitrine room cut-outs", () => {
     expect(current?.imageUrl).toBe(
       "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
     );
-    expect(current?.hasHanger).toBe(false);
+    expect(current?.hasHanger).toBe(true);
+  });
+
+  it("marks Ember as already containing its own hanger", () => {
+    expect(getVitrineRoomCutout("ember-splash-bomber-jacket")?.hasHanger).toBe(true);
+    expect(getVitrineRoomCutout("ember-splatter-bomber-jacket")?.hasHanger).toBe(true);
   });
 
   it("leaves products without a dedicated room image on their original catalogue media", () => {

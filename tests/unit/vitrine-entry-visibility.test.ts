@@ -72,8 +72,25 @@ describe("Shopera Vitrine visibility safeguards", () => {
 
   it("does not retain the removed mannequin clone in the room builder", () => {
     expect(renderer).not.toContain("const secondMannequin = mannequin.clone(true);");
-    expect(renderer).toContain('this.addBoutiqueMannequin([-2.78, 0, 1.62], "tailored"');
-    expect(renderer).toContain('this.addBoutiqueMannequin([2.78, 0, 1.62], "dress"');
+    expect(renderer).toContain('this.addBoutiqueMannequin([-1.72, 0, 1.55], "tailored"');
+    expect(renderer).toContain('this.addBoutiqueMannequin([1.72, 0, 1.55], "dress"');
+    expect(renderer).toContain("const trouserWaist = new THREE.Mesh(");
+    expect(renderer).toContain("const shirtFront = new THREE.Mesh(");
+  });
+
+  it("trims transparent product padding and uses plinths instead of bag hooks", () => {
+    expect(renderer).toContain("trimCutoutImage(source, paddingRatio = 0.045)");
+    expect(renderer).toContain("const displaySource = item.isCutout ? this.trimCutoutImage(texture.image) : texture.image;");
+    expect(renderer).toContain("const bagPlinth = new THREE.Mesh(");
+    expect(renderer).not.toContain("const hookStem = new THREE.Mesh(");
+  });
+
+  it("uses an opaque ceiling frame around a visible glazed skylight and a warm luxury palette", () => {
+    expect(renderer).toContain('this.scene.background = new THREE.Color("#272019")');
+    expect(renderer).toContain('this.makePlaster("#30251e", 47)');
+    expect(renderer).toContain("Leave a 5.6m x 8.1m opening for the glazed roof");
+    expect(styles).toContain(".shopera-vitrine-page::before");
+    expect(styles).toContain("linear-gradient(135deg, #211a16 0%, #34271f 48%, #1b1714 100%)");
   });
 
   it("renders the room before reporting the 3D scene ready", () => {

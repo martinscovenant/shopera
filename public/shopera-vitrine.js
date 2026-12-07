@@ -65,8 +65,8 @@ class ShoperaVitrineRoom {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#d9ccbb");
-    this.scene.fog = new THREE.Fog("#d9ccbb", 15, 34);
+    this.scene.background = new THREE.Color("#272019");
+    this.scene.fog = new THREE.Fog("#34291f", 15, 34);
     this.camera = new THREE.PerspectiveCamera(this.isSmall ? 59 : 56, 1, 0.1, 55);
     const initialView = this.getView("store");
     this.camera.position.set(...initialView.position);
@@ -81,7 +81,7 @@ class ShoperaVitrineRoom {
     this.buildLuxuryBoutique();
     this.buildDisplays();
     this.scene.scale.set(this.roomScaleX, 1, this.roomScaleZ);
-    this.scene.fog = new THREE.Fog("#d9ccbb", 25, 58);
+    this.scene.fog = new THREE.Fog("#34291f", 25, 58);
     this.resize();
     this.bind();
     this.observer = new IntersectionObserver((entries) => {
@@ -354,14 +354,14 @@ class ShoperaVitrineRoom {
   }
 
   buildRoom() {
-    const wallTexture = this.makePlaster("#e9e1d5", 19);
-    const featureTexture = this.makePlaster("#405448", 47);
-    const floorTexture = this.makePlaster("#b9a992", 83);
-    floorTexture.repeat.set(2, 3);
-    const wall = new THREE.MeshStandardMaterial({ map: wallTexture, color: "#eee8de", roughness: 0.95 });
-    const feature = new THREE.MeshStandardMaterial({ map: featureTexture, color: "#fff7e9", roughness: 0.88 });
-    const floor = new THREE.MeshStandardMaterial({ map: floorTexture, color: "#c4b59f", roughness: 0.42 });
-    const ceiling = new THREE.MeshStandardMaterial({ color: "#eee9e0", roughness: 1 });
+    const wallTexture = this.makePlaster("#bba993", 19);
+    const featureTexture = this.makePlaster("#30251e", 47);
+    const floorTexture = this.makePlaster("#8a7560", 83);
+    floorTexture.repeat.set(1.35, 2.1);
+    const wall = new THREE.MeshStandardMaterial({ map: wallTexture, color: "#dfd0bc", roughness: 0.82 });
+    const feature = new THREE.MeshStandardMaterial({ map: featureTexture, color: "#f1e5d5", roughness: 0.78 });
+    const floor = new THREE.MeshStandardMaterial({ map: floorTexture, color: "#d2b99a", roughness: 0.24, metalness: 0.07 });
+    const ceiling = new THREE.MeshStandardMaterial({ color: "#342820", roughness: 0.9 });
     const brass = new THREE.MeshStandardMaterial({ color: "#b8955d", metalness: 0.82, roughness: 0.27 });
     const oak = new THREE.MeshStandardMaterial({ color: "#a77e53", roughness: 0.68 });
     const dark = new THREE.MeshStandardMaterial({ color: "#28231e", roughness: 0.55 });
@@ -373,7 +373,12 @@ class ShoperaVitrineRoom {
     // just inside the entry and must look straight into the boutique.
     this.plane(12, 4.2, wall, [-5, 2.05, 0], [0, Math.PI / 2, 0]);
     this.plane(12, 4.2, wall, [5, 2.05, 0], [0, -Math.PI / 2, 0]);
-    this.plane(10, 12, ceiling, [0, 4.2, 0], [Math.PI / 2, 0, 0]);
+    // Leave a 5.6m x 8.1m opening for the glazed roof; opaque ceiling panels
+    // frame the glass instead of sitting behind it and muting the skylight.
+    this.plane(2.2, 12, ceiling, [-3.9, 4.2, 0], [Math.PI / 2, 0, 0]);
+    this.plane(2.2, 12, ceiling, [3.9, 4.2, 0], [Math.PI / 2, 0, 0]);
+    this.plane(5.6, 1.95, ceiling, [0, 4.2, -5.025], [Math.PI / 2, 0, 0]);
+    this.plane(5.6, 1.95, ceiling, [0, 4.2, 5.025], [Math.PI / 2, 0, 0]);
 
     for (const x of [-4.4, -2.2, 0, 2.2, 4.4]) {
       this.box(0.035, 0.035, 10.6, brass, [x, 4.12, 0], false);
@@ -653,12 +658,13 @@ class ShoperaVitrineRoom {
   addBoutiqueMannequin(position, style, outfitColour, lowerColour, accentColour) {
     const display = new THREE.Group();
     display.position.set(...position);
-    display.scale.setScalar(0.9);
+    display.scale.setScalar(0.92);
     this.scene.add(display);
 
     const porcelain = new THREE.MeshStandardMaterial({ color: "#e8ddce", roughness: 0.72 });
     const outfit = new THREE.MeshStandardMaterial({ color: outfitColour, roughness: 0.76 });
     const lower = new THREE.MeshStandardMaterial({ color: lowerColour, roughness: 0.84 });
+    const shirt = new THREE.MeshStandardMaterial({ color: "#f0e5d4", roughness: 0.9 });
     const accent = new THREE.MeshStandardMaterial({ color: accentColour, metalness: 0.34, roughness: 0.42 });
     const shoe = new THREE.MeshStandardMaterial({ color: "#30251f", roughness: 0.48 });
 
@@ -676,10 +682,11 @@ class ShoperaVitrineRoom {
     stem.position.y = 0.22;
     display.add(stem);
 
-    const legGeometry = new THREE.CapsuleGeometry(0.095, 0.64, 4, 12);
     for (const side of [-1, 1]) {
-      const leg = new THREE.Mesh(legGeometry, style === "dress" ? porcelain : lower);
-      leg.position.set(side * 0.125, 0.69, 0);
+      const leg = style === "dress"
+        ? new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.64, 4, 12), porcelain)
+        : new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.078, 0.82, 18), lower);
+      leg.position.set(side * 0.125, 0.67, 0);
       display.add(leg);
 
       const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), shoe);
@@ -691,13 +698,14 @@ class ShoperaVitrineRoom {
     if (style === "dress") {
       const dress = new THREE.Mesh(
         new THREE.LatheGeometry([
-          new THREE.Vector2(0.145, 0),
-          new THREE.Vector2(0.18, 0.16),
-          new THREE.Vector2(0.34, 0.58),
-          new THREE.Vector2(0.29, 0.86),
-          new THREE.Vector2(0.2, 1.08),
-          new THREE.Vector2(0.145, 1.2),
-        ], 32),
+          new THREE.Vector2(0.14, 0),
+          new THREE.Vector2(0.18, 0.14),
+          new THREE.Vector2(0.34, 0.52),
+          new THREE.Vector2(0.32, 0.72),
+          new THREE.Vector2(0.23, 0.91),
+          new THREE.Vector2(0.17, 1.13),
+          new THREE.Vector2(0.145, 1.22),
+        ], 40),
         outfit,
       );
       dress.position.y = 0.67;
@@ -705,66 +713,101 @@ class ShoperaVitrineRoom {
       display.add(dress);
 
       const waist = new THREE.Mesh(
-        new THREE.TorusGeometry(0.195, 0.018, 8, 28),
+        new THREE.TorusGeometry(0.205, 0.022, 10, 36),
         accent,
       );
       waist.rotation.x = Math.PI / 2;
-      waist.position.y = 1.28;
+      waist.position.y = 1.31;
       display.add(waist);
+
+      const neckline = new THREE.Mesh(
+        new THREE.TorusGeometry(0.145, 0.022, 8, 28, Math.PI * 1.55),
+        accent,
+      );
+      neckline.rotation.z = Math.PI;
+      neckline.position.set(0, 1.86, 0.015);
+      display.add(neckline);
+
+      // Three gentle raised seams make the dress read as tailored fabric rather than a plain cone.
+      for (const angle of [-0.65, 0, 0.65]) {
+        const seam = new THREE.Mesh(
+          new THREE.TorusGeometry(0.27, 0.009, 6, 36, 1.05),
+          accent,
+        );
+        seam.rotation.set(Math.PI / 2, angle, 0);
+        seam.position.set(0, 0.94, 0);
+        display.add(seam);
+      }
     } else {
+      const trouserWaist = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.27, 0.28, 24),
+        lower,
+      );
+      trouserWaist.position.y = 1.02;
+      display.add(trouserWaist);
+
       const jacket = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.205, 0.29, 0.86, 24, 1, false),
+        new THREE.LatheGeometry([
+          new THREE.Vector2(0.18, 0),
+          new THREE.Vector2(0.22, 0.1),
+          new THREE.Vector2(0.235, 0.34),
+          new THREE.Vector2(0.275, 0.61),
+          new THREE.Vector2(0.23, 0.79),
+          new THREE.Vector2(0.15, 0.91),
+        ], 32),
         outfit,
       );
-      jacket.position.y = 1.49;
+      jacket.position.y = 1.08;
       jacket.castShadow = true;
       display.add(jacket);
 
-      const hem = new THREE.Mesh(
-        new THREE.TorusGeometry(0.255, 0.018, 8, 28),
+      const shirtFront = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.16, 0.66),
+        new THREE.MeshBasicMaterial({ color: "#eee4d5", side: THREE.DoubleSide }),
+      );
+      shirtFront.position.set(0, 1.55, 0.244);
+      display.add(shirtFront);
+
+      const tie = new THREE.Mesh(
+        new THREE.ConeGeometry(0.042, 0.38, 4),
         accent,
       );
-      hem.rotation.x = Math.PI / 2;
-      hem.position.y = 1.08;
-      display.add(hem);
+      tie.position.set(0, 1.52, 0.267);
+      tie.rotation.x = Math.PI;
+      display.add(tie);
 
-      const placket = new THREE.Mesh(
-        new THREE.BoxGeometry(0.035, 0.69, 0.018),
-        accent,
-      );
-      placket.position.set(0, 1.5, 0.205);
-      display.add(placket);
-
-      for (const y of [1.28, 1.48, 1.68]) {
-        const button = new THREE.Mesh(
-          new THREE.SphereGeometry(0.025, 10, 8),
-          this.boutiqueBrass,
+      for (const side of [-1, 1]) {
+        const lapelShape = new THREE.Shape();
+        lapelShape.moveTo(0, 0.34);
+        lapelShape.lineTo(side * 0.15, 0.16);
+        lapelShape.lineTo(side * 0.075, 0);
+        lapelShape.lineTo(side * 0.015, 0.17);
+        lapelShape.closePath();
+        const lapel = new THREE.Mesh(
+          new THREE.ShapeGeometry(lapelShape),
+          accent,
         );
-        button.position.set(0.045, y, 0.22);
-        display.add(button);
+        lapel.position.set(side * 0.025, 1.66, 0.268);
+        lapel.material.side = THREE.DoubleSide;
+        display.add(lapel);
+
+        const pocket = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.012, 0.016),
+          shirt,
+        );
+        pocket.position.set(side * 0.15, 1.38, 0.24);
+        display.add(pocket);
       }
 
-      const lapelShape = new THREE.Shape();
-      lapelShape.moveTo(0, 0);
-      lapelShape.lineTo(0.16, 0.27);
-      lapelShape.lineTo(0.1, 0.36);
-      lapelShape.closePath();
-      const lapel = new THREE.Mesh(
-        new THREE.ShapeGeometry(lapelShape),
-        accent,
-      );
-      lapel.position.set(-0.16, 1.68, 0.215);
-      lapel.material.side = THREE.DoubleSide;
-      display.add(lapel);
+      for (const y of [1.2, 1.38, 1.56, 1.74]) {
+        const button = new THREE.Mesh(
+          new THREE.SphereGeometry(0.018, 10, 8),
+          this.boutiqueBrass,
+        );
+        button.position.set(0.055, y, 0.27);
+        display.add(button);
+      }
     }
-
-    const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.205, 0.45, 5, 16),
-      porcelain,
-    );
-    torso.position.y = 1.55;
-    torso.position.z = -0.015;
-    display.add(torso);
 
     const neck = new THREE.Mesh(
       new THREE.CylinderGeometry(0.075, 0.085, 0.2, 16),
@@ -781,29 +824,34 @@ class ShoperaVitrineRoom {
     head.position.y = 2.22;
     display.add(head);
 
-    const sleeveGeometry = new THREE.CapsuleGeometry(0.075, 0.48, 4, 12);
     for (const side of [-1, 1]) {
-      const sleeve = new THREE.Mesh(sleeveGeometry, outfit);
-      sleeve.position.set(side * 0.31, 1.51, 0);
-      sleeve.rotation.z = side * -0.23;
+      const armMaterial = style === "dress" ? porcelain : outfit;
+      const sleeve = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.075, 0.47, 4, 12),
+        armMaterial,
+      );
+      sleeve.position.set(side * 0.31, 1.51, 0.005);
+      sleeve.rotation.z = side * -0.24;
       display.add(sleeve);
 
-      const cuff = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.075, 0.06, 14),
-        accent,
+      const hand = new THREE.Mesh(
+        new THREE.SphereGeometry(0.064, 14, 10),
+        porcelain,
       );
-      cuff.position.set(side * 0.39, 1.22, 0);
-      cuff.rotation.z = side * -0.23;
-      display.add(cuff);
-    }
+      hand.scale.set(0.82, 1.25, 0.62);
+      hand.position.set(side * 0.405, 1.14, 0.025);
+      display.add(hand);
 
-    const collar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.105, 0.025, 8, 22, Math.PI),
-      accent,
-    );
-    collar.rotation.z = Math.PI;
-    collar.position.set(0, 1.93, 0.015);
-    display.add(collar);
+      if (style !== "dress") {
+        const cuff = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.075, 0.075, 0.065, 14),
+          shirt,
+        );
+        cuff.position.set(side * 0.395, 1.22, 0.015);
+        cuff.rotation.z = side * -0.24;
+        display.add(cuff);
+      }
+    }
   }
 
   buildLuxuryBoutique() {
@@ -824,19 +872,21 @@ class ShoperaVitrineRoom {
 
     // A glazed skylight replaces the impression of a low, unbroken ceiling.
     const skylight = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.6, 8.1),
+      new THREE.PlaneGeometry(5.48, 7.98),
       new THREE.MeshPhysicalMaterial({
-        color: "#d7e2df",
-        roughness: 0.16,
-        metalness: 0.08,
+        color: "#dce7e7",
+        emissive: "#879da2",
+        emissiveIntensity: 0.22,
+        roughness: 0.12,
+        metalness: 0.12,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.78,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
     );
     skylight.rotation.x = Math.PI / 2;
-    skylight.position.set(0, 4.105, 0);
+    skylight.position.set(0, 4.185, 0);
     this.scene.add(skylight);
 
     for (const x of [-2.86, 2.86]) {
@@ -894,8 +944,8 @@ class ShoperaVitrineRoom {
     }
 
     // Full-height styled mannequins wear distinct outfits and sit outside category sightlines.
-    this.addBoutiqueMannequin([-2.78, 0, 1.62], "tailored", "#e6d6c0", "#302b29", "#bd9866");
-    this.addBoutiqueMannequin([2.78, 0, 1.62], "dress", "#784c45", "#302b29", "#caa16c");
+    this.addBoutiqueMannequin([-1.72, 0, 1.55], "tailored", "#e6d6c0", "#302b29", "#bd9866");
+    this.addBoutiqueMannequin([1.72, 0, 1.55], "dress", "#784c45", "#302b29", "#caa16c");
   }
 
   shelf(position, width, rotation = 0) {
@@ -1106,6 +1156,62 @@ class ShoperaVitrineRoom {
     }
   }
 
+  trimCutoutImage(source, paddingRatio = 0.045) {
+    try {
+      const width = source.width;
+      const height = source.height;
+      const scan = document.createElement("canvas");
+      scan.width = width;
+      scan.height = height;
+      const scanContext = scan.getContext("2d", { willReadFrequently: true });
+      if (!scanContext) return source;
+      scanContext.drawImage(source, 0, 0);
+      const frame = scanContext.getImageData(0, 0, width, height);
+      const pixels = frame.data;
+      let minX = width;
+      let minY = height;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const alpha = pixels[(y * width + x) * 4 + 3];
+          if (alpha <= 12) continue;
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+      if (maxX < minX || maxY < minY) return source;
+
+      const pad = Math.max(3, Math.round(Math.max(maxX - minX + 1, maxY - minY + 1) * paddingRatio));
+      const cropX = Math.max(0, minX - pad);
+      const cropY = Math.max(0, minY - pad);
+      const cropRight = Math.min(width, maxX + pad + 1);
+      const cropBottom = Math.min(height, maxY + pad + 1);
+      const trimmed = document.createElement("canvas");
+      trimmed.width = cropRight - cropX;
+      trimmed.height = cropBottom - cropY;
+      const context = trimmed.getContext("2d", { willReadFrequently: true });
+      if (!context) return source;
+      context.drawImage(source, cropX, cropY, trimmed.width, trimmed.height, 0, 0, trimmed.width, trimmed.height);
+
+      // Remove only very faint matte pixels; retain semi-transparent fabric edges.
+      const trimmedFrame = context.getImageData(0, 0, trimmed.width, trimmed.height);
+      const alpha = trimmedFrame.data;
+      for (let index = 3; index < alpha.length; index += 4) {
+        if (alpha[index] < 9) alpha[index] = 0;
+        else if (alpha[index] < 28) alpha[index] = Math.round(alpha[index] * 0.72);
+      }
+      context.putImageData(trimmedFrame, 0, 0);
+      return trimmed;
+    } catch {
+      // If canvas access is restricted, preserve the original product image.
+      return source;
+    }
+  }
+
   addProductPiece(item, position, rotation, width, height, shape) {
     const group = new THREE.Group();
     group.position.set(...position);
@@ -1119,7 +1225,7 @@ class ShoperaVitrineRoom {
       color: "#ffffff",
       transparent: true,
       opacity: 1,
-      alphaTest: 0.035,
+      alphaTest: 0.075,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -1157,19 +1263,19 @@ class ShoperaVitrineRoom {
       frontLip.position.set(0, -height / 2 - 0.105, 0.115);
       group.add(frontLip);
     } else if (shape === "bag") {
-      const hookStem = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.012, 0.012, 0.22, 10),
+      const bagPlinth = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(0.7, width * 0.9), 0.045, 0.24),
+        velvet,
+      );
+      bagPlinth.position.set(0, -height / 2 - 0.07, -0.05);
+      bagPlinth.castShadow = true;
+      group.add(bagPlinth);
+      const brassEdge = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(0.7, width * 0.9), 0.012, 0.025),
         this.materials.brass,
       );
-      hookStem.position.set(0, height / 2 + 0.11, -0.075);
-      group.add(hookStem);
-      const hookArm = new THREE.Mesh(
-        new THREE.TorusGeometry(0.075, 0.012, 8, 18, Math.PI),
-        this.materials.brass,
-      );
-      hookArm.rotation.z = Math.PI;
-      hookArm.position.set(0, height / 2 + 0.21, -0.075);
-      group.add(hookArm);
+      brassEdge.position.set(0, -height / 2 - 0.047, 0.085);
+      group.add(brassEdge);
     } else if (shape === "small-object") {
       const base = new THREE.Mesh(
         new THREE.BoxGeometry(0.42, 0.045, 0.22),
@@ -1265,11 +1371,14 @@ class ShoperaVitrineRoom {
       (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-        const imageWidth = texture.image.width;
-        const imageHeight = texture.image.height;
-        // Shopera Vitrine cut-outs already have a real transparent alpha channel.
-        // Keep it intact instead of running the studio-background key over the garment.
-        const displayTexture = item.isCutout ? null : this.makeProductDisplayTexture(texture.image);
+        // Trim transparent canvas padding so every product gets a consistent visual footprint.
+        // The source alpha is retained; this does not attempt to synthesize missing product pixels.
+        const displaySource = item.isCutout ? this.trimCutoutImage(texture.image) : texture.image;
+        const imageWidth = displaySource.width;
+        const imageHeight = displaySource.height;
+        const displayTexture = item.isCutout
+          ? new THREE.CanvasTexture(displaySource)
+          : this.makeProductDisplayTexture(displaySource);
         material.map = displayTexture || texture;
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;
@@ -1286,7 +1395,7 @@ class ShoperaVitrineRoom {
           silhouette.height = paddedHeight;
           const silhouetteContext = silhouette.getContext("2d");
           if (silhouetteContext) {
-            silhouetteContext.drawImage(texture.image, padX, padY);
+            silhouetteContext.drawImage(displaySource, padX, padY);
             silhouetteContext.globalCompositeOperation = "source-in";
             silhouetteContext.fillStyle = "#000000";
             silhouetteContext.fillRect(0, 0, paddedWidth, paddedHeight);

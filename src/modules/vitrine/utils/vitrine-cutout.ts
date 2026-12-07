@@ -11,11 +11,11 @@ const ROOM_CUTOUTS: Record<string, VitrineRoomCutout> = {
   },
   "ember-splatter-bomber-jacket": {
     imageUrl: "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
-    hasHanger: false,
+    hasHanger: true,
   },
   "ember-splash-bomber-jacket": {
     imageUrl: "/products/vitrine-cutouts/ember-splatter-bomber-jacket-cutout.webp",
-    hasHanger: false,
+    hasHanger: true,
   },
   "jazz-club-patchwork-hooded-jacket": {
     imageUrl: "/products/vitrine-cutouts/jazz-club-patchwork-hooded-jacket-cutout.webp",

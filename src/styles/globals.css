@@ -2250,3 +2250,55 @@ h1,h2,h3,p { margin-top:0; }
     animation: none !important;
   }
 }
+
+
+
+/* Vitrine luxury treatment: the page and the WebGL room share one deliberate palette. */
+.shopera-vitrine-page {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: clamp(42px, 5vw, 76px) max(24px, calc((100vw - 1560px) / 2)) 112px;
+  color: #f1e7d8;
+}
+.shopera-vitrine-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -1px;
+  bottom: -72px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(ellipse at 50% 14%, rgba(176, 128, 75, .2), transparent 46%),
+    linear-gradient(135deg, #211a16 0%, #34271f 48%, #1b1714 100%);
+}
+.shopera-vitrine-intro h1,
+.shopera-vitrine-intro > div > p:last-child,
+.vitrine-exit-link {
+  color: #f1e7d8;
+}
+.shopera-vitrine-intro > div > p:last-child { opacity: .78; }
+.vitrine-exit-link { border-color: rgba(230, 211, 184, .3); }
+.vitrine-exit-link:hover { color: #d6b17e; }
+.shopera-vitrine-room-shell {
+  border: 1px solid rgba(212, 174, 121, .4);
+  background: #211a16;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .38), 0 0 0 1px rgba(255,255,255,.035) inset;
+}
+.shopera-vitrine-room-shell.is-ready { background: #211a16; }
+.shopera-vitrine-mast { color: #f6e9d3; }
+.shopera-vitrine-hint { color: rgba(255, 241, 220, .84); }
+
+@media (max-width: 760px) {
+  .shopera-vitrine-page {
+    padding: 30px 14px 76px;
+  }
+  .shopera-vitrine-room-shell {
+    width: calc(100% + 28px);
+    margin-left: -14px;
+  }
+}
