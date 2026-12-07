@@ -31,11 +31,19 @@ describe("Shopera Vitrine visibility safeguards", () => {
     // The current room is scaled out and its entry camera is intentionally
     // set farther back so the customer sees more of the boutique at once.
     expect(renderer).toContain(
-      "store: { position: [0, 2.72, 7.45], look: [0, 1.78, -0.35] }",
+      "store: { position: [0, 3.08, 9.15], look: [0, 1.55, -0.85] }",
     );
     expect(renderer).toContain(
       "new THREE.PerspectiveCamera(this.isSmall ? 59 : 56, 1, 0.1, 55)",
     );
+  });
+
+
+  it("builds the luxury boutique architecture and styled mannequin displays", () => {
+    expect(renderer).toContain("this.buildLuxuryBoutique();");
+    expect(renderer).toContain("new THREE.PlaneGeometry(5.6, 8.1)");
+    expect(renderer).toContain("this.addBoutiqueArch");
+    expect(renderer).toContain('this.addBoutiqueMannequin([2.78, 0, 1.62], "dress"');
   });
 
   it("allows customers to look around without leaving the showroom view", () => {
