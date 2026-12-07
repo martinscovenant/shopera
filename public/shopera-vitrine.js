@@ -1228,6 +1228,9 @@ class ShoperaVitrineRoom {
       alphaTest: 0.075,
       side: THREE.DoubleSide,
       depthWrite: false,
+      // Product photography must retain catalogue colours; the room itself
+      // can use ACES tone mapping, but merchandise imagery must bypass it.
+      toneMapped: false,
     });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
     mesh.userData.slug = item.slug;
@@ -1379,6 +1382,13 @@ class ShoperaVitrineRoom {
         const displayTexture = item.isCutout
           ? new THREE.CanvasTexture(displaySource)
           : this.makeProductDisplayTexture(displaySource);
+        if (displayTexture) {
+          // CanvasTexture defaults to NoColorSpace. Restore the source
+          // photograph's sRGB profile so RGB values are not interpreted as linear.
+          displayTexture.colorSpace = THREE.SRGBColorSpace;
+          displayTexture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+          displayTexture.needsUpdate = true;
+        }
         material.map = displayTexture || texture;
         if (displayTexture) texture.dispose();
         material.needsUpdate = true;

@@ -93,6 +93,13 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(styles).toContain("linear-gradient(135deg, #211a16 0%, #34271f 48%, #1b1714 100%)");
   });
 
+
+  it("preserves the source sRGB product colours outside the room tone-mapping", () => {
+    expect(renderer).toContain("toneMapped: false,");
+    expect(renderer).toContain("displayTexture.colorSpace = THREE.SRGBColorSpace;");
+    expect(renderer).toContain("source photograph's sRGB profile");
+  });
+
   it("renders the room before reporting the 3D scene ready", () => {
     const firstRender = renderer.indexOf("this.renderer.render(this.scene, this.camera);");
     const readyEvent = renderer.indexOf('emit(this.root, "shopera-vitrine:ready")');
