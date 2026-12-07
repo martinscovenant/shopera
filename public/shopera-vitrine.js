@@ -468,13 +468,6 @@ class ShoperaVitrineRoom {
 
     // Botanical floor arrangements below provide the showroom greenery and flowers.
 
-    // A second dressed mannequin creates a proper boutique styling pair.
-    const secondMannequin = mannequin.clone(true);
-    secondMannequin.position.set(-1.48, 0, 1.95);
-    secondMannequin.scale.setScalar(0.66);
-    secondMannequin.rotation.y = -0.12;
-    this.scene.add(secondMannequin);
-
     // Botanical floor arrangements soften the room and frame the entrance.
     // Leaves and flowers are individual meshes so they read as 3D decor,
     // not flat stickers pasted onto the walls.

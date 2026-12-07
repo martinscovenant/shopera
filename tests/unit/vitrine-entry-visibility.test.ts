@@ -69,6 +69,13 @@ describe("Shopera Vitrine visibility safeguards", () => {
     expect(roomBuilder.match(/const addPlanter\s*=/g) ?? []).toHaveLength(1);
   });
 
+
+  it("does not retain the removed mannequin clone in the room builder", () => {
+    expect(renderer).not.toContain("const secondMannequin = mannequin.clone(true);");
+    expect(renderer).toContain('this.addBoutiqueMannequin([-2.78, 0, 1.62], "tailored"');
+    expect(renderer).toContain('this.addBoutiqueMannequin([2.78, 0, 1.62], "dress"');
+  });
+
   it("renders the room before reporting the 3D scene ready", () => {
     const firstRender = renderer.indexOf("this.renderer.render(this.scene, this.camera);");
     const readyEvent = renderer.indexOf('emit(this.root, "shopera-vitrine:ready")');
